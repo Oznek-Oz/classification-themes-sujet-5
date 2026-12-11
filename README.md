@@ -19,7 +19,7 @@ Cette branche appartient à **Tchikaya**, responsable principal de l'intégratio
 
 ## Gestion des contributions
 
-1. Faouziya travaille sur la branche `Faouziya`.
+1. Nouhou travaille sur la branche `Nouhou`.
 2. Onambele travaille sur la branche `Onambele`.
 3. Chaque contribution passe par une pull request.
 4. Tchikaya vérifie le code, les données et les documents.
