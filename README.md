@@ -15,7 +15,7 @@ Cette branche appartient à **Tchikaya**, responsable principal de l'intégratio
 - vérifier les résultats finaux ;
 - préparer les éléments principaux de la présentation ;
 - examiner toutes les pull requests ;
-- valider les modifications de Faouziya et Onambele avant leur fusion dans `main`.
+- valider les modifications de Nouhou et Onambele avant leur fusion dans `main`.
 
 ## Gestion des contributions
 
