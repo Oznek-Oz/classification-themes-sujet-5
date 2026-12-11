@@ -18,13 +18,13 @@ Le modèle étudiera le texte, apprendra des exemples déjà classés, puis pré
 
 ## Équipe
 
-| Membre | Branche | Responsabilité principale |
-|---|---|---|
-| Tchikaya | `Tchikaya` | Coordination, intégration, corpus, revue finale |
-| Faouziya | `Faouziya` | Préparation des données et de l'évaluation |
-| Onambele | `Onambele` | Modélisation, entraînement et démonstrateur |
+| Membre | Compte GitHub | Branche | Responsabilité principale |
+|---|---|---|---|
+| Tchikaya | `Oznek-Oz` | `Tchikaya` | Coordination, intégration, corpus, revue finale |
+| Nouhou | `Mairamoualhn` | `Nouhou` | Préparation des données et de l'évaluation |
+| Onambele | `WillyLi` | `Onambele` | Modélisation, entraînement et démonstrateur |
 
-Faouziya et Onambele doivent soumettre leurs modifications par une pull request vers `main`. Tchikaya valide ces pull requests avant leur fusion.
+Nouhou et Onambele doivent soumettre leurs modifications par une pull request vers `main`. Tchikaya valide ces pull requests avant leur fusion.
 
 ## Organisation du travail
 
@@ -36,7 +36,7 @@ Faouziya et Onambele doivent soumettre leurs modifications par une pull request 
 - Revue des pull requests
 - Préparation du rapport final et des éléments de présentation
 
-### Branche `Faouziya`
+### Branche `Nouhou`
 
 - Constitution du corpus et recherche de sources libres ou autorisées
 - Nettoyage des titres et articles
@@ -169,7 +169,7 @@ Pour travailler sur une branche :
 ```bash
 git switch Tchikaya
 # ou
-git switch Faouziya
+git switch Nouhou
 # ou
 git switch Onambele
 ```
