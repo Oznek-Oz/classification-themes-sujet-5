@@ -16,7 +16,7 @@ Le modèle étudiera le texte, apprendra des exemples déjà classés, puis pré
 |---|---|---|---|
 | Tchikaya | `Oznek-Oz` | `Tchikaya` | Coordination, intégration, corpus, revue finale |
 | Nouhou | `Mairamoualhn` | `Nouhou` | Préparation des données et de l'évaluation |
-| Onambele | `WillyLi` | `Onambele` | Modélisation, entraînement et démonstrateur |
+| Onambele | `willyli65106-ai` | `Onambele` | Modélisation, entraînement et démonstrateur |
 
 Nouhou et Onambele doivent soumettre leurs modifications par une pull request vers `main`. Tchikaya valide ces pull requests avant leur fusion.
 

@@ -1,6 +1,6 @@
 # Rapport — Classification automatique de thèmes dans des titres et articles de presse (Sujet 5)
 
-**Équipe :** Tchikaya (`Oznek-Oz`), Nouhou (`Mairamoualhn`), Onambele (`WillyLi`)  
+**Équipe :** Tchikaya (`Oznek-Oz`), Nouhou (`Mairamoualhn`), Onambele (`willyli65106-ai`)  
 **Encadrement :** Dr Touza Isaac — ENSPM (Data Science & Arts et Humanités Numériques, Niveau 5, 2026-2027)  
 **Format cible :** 8 à 12 pages
 

@@ -18,7 +18,7 @@
 - [ ] Vérification de l'équilibre des 4 classes
 - [ ] Analyse des erreurs, confusions et biais linguistiques sur les prédictions
 
-### Branche `Onambele` (Modélisation & Démonstrateur)
+### Branche `Onambele` (Modélisation & Démonstrateur — `willyli65106-ai`)
 - [ ] Modèle de référence (TF-IDF + classificateur simple)
 - [ ] Modèle Deep Learning (embeddings / modèle pré-entraîné multilingue ou français)
 - [ ] Courbes d'apprentissage, matrice de confusion et tableau comparatif des métriques
