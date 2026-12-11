@@ -1,8 +1,8 @@
-# Branche Faouziya
+# Branche Nouhou
 
 ## Rôle
 
-Cette branche appartient à **Faouziya**. Elle est chargée de préparer les données nécessaires à l'entraînement du modèle.
+Cette branche appartient à **Nouhou**. Elle est chargée de préparer les données nécessaires à l'entraînement du modèle.
 
 ## Travaux prévus
 
@@ -14,7 +14,7 @@ Cette branche appartient à **Faouziya**. Elle est chargée de préparer les don
 - supprimer les doublons ;
 - répartir les données en ensembles d'entraînement, de validation et de test ;
 - vérifier l'équilibre des thèmes ;
-- documenter la source, la taille, la licence et les licences des données ;
+- documenter les sources, la taille du corpus et les licences des données ;
 - préparer une fiche de constitution du corpus ;
 - analyser les biais linguistiques et les déséquilibres ;
 - fournir les métriques des données utilisées pour l'évaluation ;
