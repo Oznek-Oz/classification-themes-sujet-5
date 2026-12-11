@@ -4,15 +4,9 @@
 
 Ce dépôt contient le travail de notre équipe pour le **Sujet 5** du TPE pratique en Deep Learning de l'École Nationale Supérieure Polytechnique de Maroua.
 
-**Objectif :** créer un programme capable d'attribuer automatiquement un thème à un titre de presse ou à un court article.
+**Objectif :** créer un programme capable d'attribuer automatiquement un thème à un titre de presse ou à un court article en français.
 
-Exemples de thèmes proposés :
-
-- Sport
-- Santé
-- Éducation
-- Économie
-- Culture
+Le corpus retenu est le sous-ensemble français du jeu de données **MLSUM** (Hugging Face : `mlsum`, configuration `fr`). Parmi les rubriques (`topic`) disponibles dans ce sous-ensemble, **nous retenons uniquement les 4 thèmes les plus récurrents** afin de disposer de classes bien représentées, clairement distinctes et équilibrées (à confirmer et figer après l'analyse exploratoire des fréquences sur le split d'entraînement).
 
 Le modèle étudiera le texte, apprendra des exemples déjà classés, puis prédira le thème d'un nouveau texte. Il s'agit d'un prototype pédagogique, pas d'un outil de classement professionnel ou d'un système de publication automatisée.
 
@@ -22,7 +16,7 @@ Le modèle étudiera le texte, apprendra des exemples déjà classés, puis pré
 |---|---|---|---|
 | Tchikaya | `Oznek-Oz` | `Tchikaya` | Coordination, intégration, corpus, revue finale |
 | Nouhou | `Mairamoualhn` | `Nouhou` | Préparation des données et de l'évaluation |
-| Onambele | `WillyLi` | `Onambele` | Modélisation, entraînement et démonstrateur |
+| Onambele | `willyli65106-ai` | `Onambele` | Modélisation, entraînement et démonstrateur |
 
 Nouhou et Onambele doivent soumettre leurs modifications par une pull request vers `main`. Tchikaya valide ces pull requests avant leur fusion.
 
@@ -58,7 +52,7 @@ Comment attribuer automatiquement un thème pertinent à partir d'un titre ou d'
 
 ## Objectifs
 
-1. Définir trois à cinq thèmes clairement distincts.
+1. Retenir les **4 thèmes les plus récurrents** et clairement distincts du sous-ensemble français de MLSUM.
 2. Constituer un corpus équilibré et documenté.
 3. Vérifier la qualité des étiquettes.
 4. Préparer les données d'entraînement, de validation et de test.
@@ -81,12 +75,21 @@ Cette démarche permet d'abord de vérifier les données et d'établir un résul
 
 ## Jeu de données
 
-Le corpus devra être :
+Le projet s'appuie sur **MLSUM** (*Multilingual Summarization Corpus*), spécifiquement son **sous-ensemble français** disponible sur Hugging Face (`mlsum`, configuration `fr`, dépôt `reciTAL/mlsum`).
 
-- suffisamment équilibré entre les thèmes ;
-- constitué de données documentées et autorisées ;
-- séparé en ensembles d'entraînement, de validation et de test ;
-- vérifié pour éviter les doublons et les erreurs d'étiquetage ;
+Principaux champs exploités :
+
+- `title` : titre de l'article de presse (entrée principale ou combinée avec un court extrait/résumé) ;
+- `summary` / `text` : résumé ou corps de l'article (utilisable pour l'analyse ou une comparaison titre seul vs titre + texte) ;
+- `topic` : étiquette thématique d'origine utilisée pour filtrer les **4 thèmes les plus récurrents**.
+
+Le corpus préparé devra être :
+
+- filtré sur les **4 thèmes les plus récurrents** du sous-ensemble `fr` ;
+- suffisamment équilibré entre ces 4 thèmes (sous-échantillonnage ou stratification documentée) ;
+- constitué de données documentées et utilisées dans un cadre strictement académique et non commercial ;
+- séparé en ensembles d'entraînement, de validation et de test (sans fuite de données) ;
+- vérifié pour éviter les doublons, titres vides et erreurs d'étiquetage ;
 - décrit avec sa source, sa taille, sa licence et sa date d'acquisition.
 
 Chaque texte devra conserver uniquement les informations nécessaires au projet. Les données personnelles ou sensibles ne doivent pas être utilisées.
@@ -188,14 +191,21 @@ Le notebook final devra indiquer :
 
 ## Références
 
-Les références seront ajoutées avec :
+Format suivi pour chaque source : titre, auteur(s) ou organisme, date, URL, licence (si disponible) et date de consultation.
 
-- le titre de la source ;
-- son auteur ou organisme ;
-- sa date ;
-- son URL ;
-- sa licence, lorsqu'elle est disponible ;
-- la date de consultation.
+1. **MLSUM: The Multilingual Summarization Corpus**
+   - **Auteurs :** Thomas Scialom, Paul-Alexis Dray, Sylvain Lamprier, Benjamin Piwowarski, Jacopo Staiano
+   - **Date :** Novembre 2020 (EMNLP 2020)
+   - **URL :** https://aclanthology.org/2020.emnlp-main.647/ (prépublication : https://arxiv.org/abs/2004.14900)
+   - **Licence :** Usage réservé à la recherche non commerciale (les droits des textes appartiennent aux éditeurs de presse d'origine)
+   - **Date de consultation :** 11 décembre 2026
+
+2. **Jeu de données MLSUM sur Hugging Face (`mlsum`, config `fr`)**
+   - **Auteurs / Mainteneurs :** reciTAL (`reciTAL/mlsum`)
+   - **Date :** 2020 (dépôt Hugging Face Datasets)
+   - **URL :** https://huggingface.co/datasets/reciTAL/mlsum
+   - **Licence :** Autre / Restreinte — recherche non commerciale uniquement
+   - **Date de consultation :** 11 décembre 2026
 
 ## Cadre académique
 
