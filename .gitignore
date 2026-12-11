@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Data and generated files
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+outputs/
+models/*.pkl
+models/*.h5
+models/*.keras
+models/*.pth
+
+# Environment and local configuration
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
