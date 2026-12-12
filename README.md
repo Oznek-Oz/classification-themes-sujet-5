@@ -1,190 +1,169 @@
-# Classification automatique de thèmes dans des articles ou titres de presse
+# Classification automatique des thèmes de titres de presse
 
-## Présentation du projet
+## 1. Présentation du projet
 
-Ce dépôt contient le travail de notre équipe pour le **Sujet 5** du TPE pratique en Deep Learning de l'École Nationale Supérieure Polytechnique de Maroua.
+Ce projet est réalisé dans le cadre du TPE pratique de Deep Learning (Sujet 5), à l'École Nationale Supérieure Polytechnique de Maroua, niveau 5, année académique 2026-2027.
 
-**Objectif :** créer un programme capable d'attribuer automatiquement un thème à un titre de presse ou à un court article.
+**Objectif :** développer un système capable d'attribuer automatiquement une catégorie thématique à un titre de presse en langue française.
 
-Exemples de thèmes proposés :
-
-- Sport
-- Santé
-- Éducation
-- Économie
+Le projet porte sur quatre catégories :
 - Culture
+- Économie
+- Politique
+- Sport
 
-Le modèle étudiera le texte, apprendra des exemples déjà classés, puis prédira le thème d'un nouveau texte. Il s'agit d'un prototype pédagogique, pas d'un outil de classement professionnel ou d'un système de publication automatisée.
+Il vise à étudier les méthodes de représentation textuelle et de classification automatique, à comparer plusieurs modèles et à analyser leurs erreurs.
 
-## Équipe
+## 2. Équipe et organisation
 
-| Membre | Compte GitHub | Branche | Responsabilité principale |
-|---|---|---|---|
-| Tchikaya | `Oznek-Oz` | `Tchikaya` | Coordination, intégration, corpus, revue finale |
-| Nouhou | `Mairamoualhn` | `Nouhou` | Préparation des données et de l'évaluation |
-| Onambele | `WillyLi` | `Onambele` | Modélisation, entraînement et démonstrateur |
+| Membre | Branche | Responsabilités |
+|---|---|---|
+| Tchikaya | `Tchikaya` | Coordination, intégration, validation et documentation collective |
+| Nouhou | `Nouhou` | Constitution et préparation du corpus, séparation des données, analyse des erreurs et des biais |
+| Onambele | `Onambele` | Modélisation, entraînement, comparaison et démonstrateur |
 
-Nouhou et Onambele doivent soumettre leurs modifications par une pull request vers `main`. Tchikaya valide ces pull requests avant leur fusion.
+Les contributions sont développées sur des branches individuelles et soumises à validation avant leur intégration dans `main`.
 
-## Organisation du travail
+## 3. Source et constitution du corpus
 
-### Branche `Tchikaya`
+Le corpus initial est constitué à partir du jeu de données MLSUM, dans sa version française.
 
-- Coordination générale du dépôt
-- Gestion du corpus et des règles de validation
-- Notebook principal et intégration des contributions
-- Revue des pull requests
-- Préparation du rapport final et des éléments de présentation
+Les titres ont été sélectionnés selon quatre catégories : `culture`, `economie`, `politique` et `sport`.
 
-### Branche `Nouhou`
+Après sélection et contrôle, le corpus expérimental comprend **2 000 titres**, répartis de manière équilibrée :
 
-- Constitution du corpus et recherche de sources libres ou autorisées
-- Nettoyage des titres et articles
-- Répartition des données : entraînement, validation et test
-- Vérification de l'équilibre des classes
-- Analyse des erreurs et des biais linguistiques
+| Catégorie | Nombre de titres |
+|---|---:|
+| Culture | 500 |
+| Économie | 500 |
+| Politique | 500 |
+| Sport | 500 |
+| **Total** | **2 000** |
 
-### Branche `Onambele`
+Les données ont fait l'objet de contrôles portant notamment sur les valeurs manquantes, les doublons, la cohérence des catégories et les dates.
 
-- Création du modèle de référence
-- Comparaison d'au moins deux approches
-- Entraînement et mesure des performances
-- Courbes d'apprentissage, matrice de confusion et tableau des résultats
-- Développement du démonstrateur de classification
+La période couverte par les titres sélectionnés s'étend du 1er janvier au 15 mai 2010. Cette période constitue une limite à prendre en compte dans l'interprétation des résultats.
 
-## Problématique
+**Note sur les données :** les fichiers du corpus ne sont pas publiés dans ce dépôt à ce stade. Les conditions de redistribution de la source doivent être vérifiées avant toute diffusion des données.
 
-Comment attribuer automatiquement un thème pertinent à partir d'un titre ou d'un court texte de presse ?
+## 4. Préparation et séparation des données
 
-## Objectifs
+Le corpus a été réparti en trois ensembles avec une séparation stratifiée et une graine aléatoire fixée à 42.
 
-1. Définir trois à cinq thèmes clairement distincts.
-2. Constituer un corpus équilibré et documenté.
-3. Vérifier la qualité des étiquettes.
-4. Préparer les données d'entraînement, de validation et de test.
-5. Construire un modèle simple de référence.
-6. Comparer une approche simple avec une approche plus adaptée au texte.
-7. Mesurer les performances par classe.
-8. Analyser les confusions, les erreurs, les limites et les biais.
-9. Produire un démonstrateur capable de classer un titre saisi par l'utilisateur.
+| Ensemble | Nombre de titres | Proportion |
+|---|---:|---:|
+| Entraînement | 1 400 | 70 % |
+| Validation | 300 | 15 % |
+| Test | 300 | 15 % |
+| **Total** | **2 000** | **100 %** |
 
-## Approche technique
+Chaque ensemble conserve une représentation équilibrée des quatre catégories.
 
-Le projet pourra utiliser Python avec TensorFlow/Keras ou PyTorch. Les bibliothèques NumPy, pandas, scikit-learn et Matplotlib seront utilisées pour les données, les mesures et les graphiques.
+Les intersections entre les ensembles ont été vérifiées afin d'éviter la présence de titres identiques dans plusieurs partitions.
 
-Deux niveaux d'approche sont recommandés :
+## 5. Approches de modélisation
 
-- **Modèle de référence :** TF-IDF suivi d'un classificateur simple.
-- **Approche Deep Learning :** embeddings de phrases suivis d'un réseau dense, ou utilisation légère d'un modèle pré-entraîné multilingue comme extracteur de caractéristiques.
+Deux approches ont été expérimentées à partir d'une représentation TF-IDF des titres.
 
-Cette démarche permet d'abord de vérifier les données et d'établir un résultat de comparaison fiable.
+### 5.1. Modèle de référence : régression logistique
 
-## Jeu de données
+La première approche utilise :
+- une vectorisation TF-IDF ;
+- les unigrammes et bigrammes ;
+- une régression logistique comme classificateur.
 
-Le corpus devra être :
+Cette approche constitue le modèle de référence pour la comparaison.
 
-- suffisamment équilibré entre les thèmes ;
-- constitué de données documentées et autorisées ;
-- séparé en ensembles d'entraînement, de validation et de test ;
-- vérifié pour éviter les doublons et les erreurs d'étiquetage ;
-- décrit avec sa source, sa taille, sa licence et sa date d'acquisition.
+### 5.2. Réseau de neurones dense : MLP
 
-Chaque texte devra conserver uniquement les informations nécessaires au projet. Les données personnelles ou sensibles ne doivent pas être utilisées.
+Une seconde approche utilise un perceptron multicouche (*Multi-Layer Perceptron*), avec deux couches cachées de 128 et 64 neurones.
 
-## Méthode proposée
+Le réseau est entraîné sur les vecteurs TF-IDF.
 
-1. Définir les thèmes et les règles d'annotation.
-2. Collecter ou sélectionner les textes.
-3. Nettoyer les données sans supprimer d'information essentielle.
-4. Vérifier l'équilibre des classes.
-5. Construire les ensembles d'entraînement, de validation et de test.
-6. Créer un modèle de référence.
-7. Entraîner et évaluer le modèle Deep Learning.
-8. Comparer les résultats avec des métriques cohérentes.
-9. Étudier les erreurs du modèle.
-10. Préparer le démonstrateur et les documents finaux.
+**Précision méthodologique :** ce modèle est un réseau de neurones appliqué à des caractéristiques TF-IDF. Il ne s'agit pas d'un modèle utilisant des embeddings sémantiques préentraînés.
 
-## Évaluation
+## 6. Résultats sur l'ensemble de validation
 
-Les résultats devront au minimum contenir :
+Les performances suivantes ont été obtenues sur les 300 titres de validation.
 
-- exactitude globale ;
-- précision, rappel et score F1 par thème ;
-- matrice de confusion ;
-- courbes d'entraînement et de validation ;
-- taille des ensembles de données ;
-- temps d'entraînement ;
-- comparaison avec le modèle de référence ;
-- exemples de prédictions correctes et incorrectes.
+| Modèle | Exactitude (Accuracy) | F1 macro |
+|---|---:|---:|
+| Régression logistique TF-IDF | 73,67 % | 0,7380 |
+| MLP sur TF-IDF | 73,00 % | 0,7302 |
 
-Les métriques seules ne suffisent pas : les résultats devront être expliqués avec des exemples concrets.
+La régression logistique obtient une exactitude légèrement supérieure au MLP, avec un écart de 0,67 point de pourcentage.
 
-## Livrables attendus
+Ces résultats montrent que l'ajout d'un réseau de neurones dense ne garantit pas automatiquement une amélioration des performances.
 
-- rapport court de 8 à 12 pages ;
-- notebook Python propre, commenté et exécutable ;
-- corpus documenté ;
-- sources des données et licences disponibles ;
-- tableau des performances ;
-- matrice de confusion ;
-- démonstrateur de classification ;
-- présentation orale de 8 à 10 minutes ;
-- analyse des erreurs, limites, biais et conditions d'utilisation responsable.
+**Important :** ces résultats correspondent à l'ensemble de validation. L'évaluation finale sur l'ensemble de test reste à effectuer.
 
-## Structure prévue du dépôt
+## 7. Analyse des erreurs et des limites
+
+L'analyse des prédictions met en évidence plusieurs difficultés :
+- confusion entre les catégories culture et économie ;
+- difficulté à interpréter certains titres courts ou métaphoriques ;
+- présence de références implicites et de noms propres ;
+- manque de contexte lorsqu'on utilise uniquement les titres ;
+- limites d'une représentation fondée sur les fréquences lexicales.
+
+La catégorie culture constitue notamment une destination fréquente des erreurs des autres catégories.
+
+Ces observations soulignent l'intérêt d'étudier des représentations textuelles capables de mieux prendre en compte le contexte et les relations sémantiques.
+
+## 8. Organisation du dépôt
 
 ```text
-.
+classification-themes-sujet-5/
+│
 ├── README.md
+├── .gitignore
 ├── data/
+│   ├── raw/
+│   └── processed/
 ├── notebooks/
+│   ├── 01_constitution_exploration_corpus.ipynb
+│   └── 02_vectorisation_modelisation.ipynb
+├── models/
 ├── src/
+├── demo/
 ├── report/
-├── presentation/
-└── demo/
+└── presentation/
 ```
 
-Cette structure pourra être complétée au cours du projet.
+Les données et les modèles entraînés sont conservés localement pour le moment et ne sont pas inclus dans le dépôt public.
 
-## Règles de collaboration
+## 9. Technologies utilisées
 
-1. Travailler uniquement sur sa branche personnelle.
-2. Faire des commits fréquents et décrits clairement.
-3. Ne pas envoyer directement une modification sur `main`.
-4. Ouvrir une pull request vers `main`.
-5. Attendre la validation de Tchikaya.
-6. Utiliser des noms de fichiers simples et cohérents.
-7. Versionner le code et les résultats reproductibles.
-8. Ne pas publier de données privées, secrets ou identifiants.
+- Python 3.13
+- Jupyter Notebook
+- pandas et NumPy
+- scikit-learn
+- Matplotlib
+- Joblib
 
-## Installation locale
+## 10. Reproductibilité
 
-```bash
-git clone https://github.com/Oznek-Oz/classification-themes-sujet-5.git
-cd classification-themes-sujet-5
-```
+Les notebooks documentent les principales étapes de constitution du corpus, de préparation des données, de vectorisation, d'entraînement et d'évaluation.
 
-Pour travailler sur une branche :
+Pour reproduire les expériences, il est nécessaire de disposer des données sources et des fichiers intermédiaires correspondants, conservés localement à ce stade.
 
-```bash
-git switch Tchikaya
-# ou
-git switch Nouhou
-# ou
-git switch Onambele
-```
+Les paramètres et les graines aléatoires utilisés sont indiqués dans les notebooks.
 
-## Reproductibilité
+## 11. Livrables et perspectives
 
-Le notebook final devra indiquer :
+Les travaux réalisés comprennent :
+- un notebook consacré à la constitution et à l'exploration du corpus ;
+- un notebook consacré à la vectorisation et à la modélisation ;
+- une comparaison de deux approches de classification ;
+- une analyse quantitative et qualitative des erreurs.
 
-- les versions principales des bibliothèques ;
-- les commandes d'installation nécessaires ;
-- la source du corpus ;
-- les paramètres d'entraînement ;
-- les étapes de préparation des données ;
-- les chemins des fichiers ;
-- la procédure permettant de relancer les expériences.
+Les prochaines étapes collectives portent notamment sur :
+- l'évaluation finale sur l'ensemble de test ;
+- la consolidation du rapport ;
+- l'intégration des contributions ;
+- la réalisation et la vérification du démonstrateur ;
+- la préparation de la présentation finale.
+
 
 ## Références
 
