@@ -42,6 +42,12 @@ Après sélection et contrôle, le corpus expérimental comprend **2 000 titres*
 
 Les données ont fait l'objet de contrôles portant notamment sur les valeurs manquantes, les doublons, la cohérence des catégories et les dates.
 
+**Qualité de la source :** MLSUM est autorisé pour une utilisation
+pédagogique et académique non commerciale. Les droits des articles appartiennent
+aux éditeurs d'origine. Le corpus brut ne doit pas être publié dans ce dépôt.
+Une référence reproductible doit être conservée avec l'URL de la source, sa
+licence et la date d'acquisition.
+
 La période couverte par les titres sélectionnés s'étend du 1er janvier au 15 mai 2010. Cette période constitue une limite à prendre en compte dans l'interprétation des résultats.
 
 **Note sur les données :** les fichiers du corpus ne sont pas publiés dans ce dépôt à ce stade. Les conditions de redistribution de la source doivent être vérifiées avant toute diffusion des données.
@@ -163,6 +169,27 @@ Les prochaines étapes collectives portent notamment sur :
 - l'intégration des contributions ;
 - la réalisation et la vérification du démonstrateur ;
 - la préparation de la présentation finale.
+
+## 12. Résumé de revue de Nouhou
+
+### Points conformes
+- les quatre thèmes culture, économie, politique et sport sont fixés ;
+- une séparation 70/15/15 avec une graine 42 est utilisée ;
+- les ensembles sont équilibrés à 75 exemples par classe en validation/test ;
+- les prédictions finales sont effectuées sur le jeu de test ;
+- les confusions sont documentées.
+
+### Manquements corrigés
+- une règle de constitution reproductible a été ajoutée dans
+  `src/prepare_corpus.py` ;
+- un inventaire complet du split d'entraînement remplace l'échantillonnage
+  artificiel limité aux 15 000 premières lignes ;
+- les titres sont normalisés, nettoyés et dédupliqués avant sous-échantillonnage ;
+- les quatre thèmes sont explicitement documentés et paramétrables ;
+- les proportions et croisements de titres sont enregistrés dans
+  `data/processed/corpus_report.json` ;
+- les règles de licence, de redistribution et d'analyse des biais sont
+  documentées dans `data/CORPUS_RULES.md`.
 
 
 ## Références
