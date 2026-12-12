@@ -4,6 +4,8 @@ Ce script charge le jeu de données `reciTAL/mlsum` (configuration `fr`) depuis
 Hugging Face, vérifie les splits et champs disponibles, calcule les fréquences
 réelles des étiquettes `topic` sur le split d'entraînement, génère des
 visualisations et sauvegarde les tableaux de synthèse dans `data/metadata/`.
+Un manifeste local permet aussi d'identifier sans ambiguïté les jeux synthétiques
+utilisés uniquement pour tester le pipeline.
 """
 
 from __future__ import annotations
@@ -176,7 +178,12 @@ def compute_text_length_stats(df_train: pd.DataFrame) -> dict[str, dict[str, flo
     }
 
 
-def plot_topic_distribution(dist_df: pd.DataFrame, output_path: Path, top_k_display: int = 20) -> None:
+def plot_topic_distribution(
+    dist_df: pd.DataFrame,
+    output_path: Path,
+    top_k_display: int = 20,
+    source_label: str = "MLSUM (fr)",
+) -> None:
     """Sauvegarde un diagramme en barres horizontales des thèmes les plus fréquents."""
     subset = dist_df.head(top_k_display).iloc[::-1]
     colors = [
@@ -198,7 +205,7 @@ def plot_topic_distribution(dist_df: pd.DataFrame, output_path: Path, top_k_disp
         )
 
     ax.set_title(
-        f"MLSUM (fr) — Distribution des {len(subset)} thèmes les plus fréquents (split train)\n"
+        f"{source_label} — Distribution des {len(subset)} thèmes les plus fréquents (split train)\n"
         "(En bleu foncé : top 4 candidats)",
         fontsize=11,
         pad=12,
@@ -218,6 +225,7 @@ def plot_title_lengths_top4(
     df_train: pd.DataFrame,
     top4_topics: list[str],
     output_path: Path,
+    source_label: str = "Corpus MLSUM (fr)",
 ) -> None:
     """Trace la distribution de longueur des titres (en mots) pour les 4 thèmes retenus."""
     subset = df_train[df_train["topic"].isin(top4_topics)].copy()
@@ -229,7 +237,10 @@ def plot_title_lengths_top4(
         for topic in top4_topics
     ]
     ax.boxplot(data_by_topic, tick_labels=top4_topics, showfliers=False)
-    ax.set_title("Longueur des titres (en mots, hors valeurs extrêmes) — Top 4 thèmes", fontsize=11)
+    ax.set_title(
+        f"{source_label} — Longueur des titres (en mots) — Top 4 thèmes",
+        fontsize=11,
+    )
     ax.set_xlabel("Thème")
     ax.set_ylabel("Nombre de mots dans `title`")
     ax.grid(axis="y", linestyle="--", alpha=0.4)
@@ -263,7 +274,21 @@ def run_exploration() -> dict[str, Any]:
     metadata_dir.mkdir(parents=True, exist_ok=True)
     figures_dir.mkdir(parents=True, exist_ok=True)
 
-    print("=== Phase 1 : Chargement de reciTAL/mlsum (fr) ===")
+    manifest_path = root / "data" / "raw" / "mlsum_fr_light" / "dataset_manifest.json"
+    source_manifest = (
+        json.loads(manifest_path.read_text(encoding="utf-8"))
+        if manifest_path.is_file()
+        else None
+    )
+    if source_manifest and source_manifest.get("synthetic"):
+        source_label = "DONNÉES SYNTHÉTIQUES (test technique)"
+        print(
+            "=== Phase 1 : Chargement de l'échantillon synthétique "
+            "(test technique uniquement) ==="
+        )
+    else:
+        source_label = "MLSUM (fr)"
+        print("=== Phase 1 : Chargement de reciTAL/mlsum (fr) ===")
     dataset = load_mlsum_fr()
 
     print("=== Vérification des splits et champs ===")
@@ -301,20 +326,35 @@ def run_exploration() -> dict[str, Any]:
         dist_df,
         figures_dir / "phase1_topic_distribution.png",
         top_k_display=min(20, len(dist_df)),
+        source_label=source_label,
     )
     plot_title_lengths_top4(
         df_train,
         top4_topics,
         figures_dir / "phase1_title_length_top4.png",
+        source_label=source_label,
     )
 
     summary_payload: dict[str, Any] = {
         "acquisition_timestamp_utc": datetime.now(timezone.utc).isoformat(),
-        "dataset_id": DATASET_ID,
-        "dataset_config": DATASET_CONFIG,
-        "dataset_url": "https://huggingface.co/datasets/reciTAL/mlsum",
+        "dataset_id": (
+            source_manifest["dataset_name"]
+            if source_manifest and source_manifest.get("synthetic")
+            else DATASET_ID
+        ),
+        "dataset_config": (
+            None if source_manifest and source_manifest.get("synthetic")
+            else DATASET_CONFIG
+        ),
+        "dataset_url": (
+            None if source_manifest and source_manifest.get("synthetic")
+            else "https://huggingface.co/datasets/reciTAL/mlsum"
+        ),
+        "synthetic": bool(source_manifest and source_manifest.get("synthetic")),
         "license_note": (
-            "Usage de recherche non commerciale uniquement ; les droits des "
+            source_manifest["warning"]
+            if source_manifest and source_manifest.get("synthetic")
+            else "Usage de recherche non commerciale uniquement ; les droits des "
             "articles restent ceux des éditeurs d'origine."
         ),
         "seed": SEED,

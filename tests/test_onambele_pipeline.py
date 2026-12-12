@@ -9,6 +9,8 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 import prepare_dataset
+import generate_sample_dataset
+import analyze_errors
 from train_models import cap_training_set
 
 TOPICS = ["culture", "economie", "politique", "sport"]
@@ -31,6 +33,64 @@ def make_frame(split: str) -> pd.DataFrame:
 
 
 class OnambelePipelineTests(unittest.TestCase):
+    def test_error_analysis_checks_alignment_and_reports_linguistic_proxies(self):
+        test = pd.DataFrame({
+            "title": ["La mairie annonce un budget", "Le club gagne la finale"],
+            "topic": ["politique", "sport"],
+        })
+        predictions = pd.DataFrame({
+            "theme_reel": ["politique", "sport"],
+            "theme_predit": ["sport", "sport"],
+        })
+        report = analyze_errors.analyze_predictions(
+            test, predictions, {"dataset": "fixture", "synthetic": True}
+        )
+        self.assertEqual(report["error_count"], 1)
+        self.assertEqual(report["confusion_matrix"]["counts"], [[0, 1], [0, 1]])
+        self.assertIn(
+            "has_name_like_capitalization",
+            report["error_rate_by_linguistic_proxy"],
+        )
+        self.assertIn("Synthetic data", report["warning"])
+        with self.assertRaisesRegex(ValueError, "aligned"):
+            analyze_errors.analyze_predictions(
+                test,
+                predictions.assign(theme_reel=["sport", "politique"]),
+            )
+
+    def test_synthetic_sample_generator_marks_data_and_writes_splits(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = generate_sample_dataset.generate(
+                root,
+                train_per_class=30,
+                validation_per_class=10,
+                test_per_class=10,
+            )
+            self.assertTrue(manifest["synthetic"])
+            self.assertEqual(manifest["rows_per_class"]["train"], 30)
+            for name, count in (
+                ("train", 120),
+                ("validation", 40),
+                ("test", 40),
+            ):
+                frame = pd.read_parquet(root / f"{name}_0000.parquet")
+                self.assertEqual(frame.columns.tolist(), ["title", "topic"])
+                self.assertEqual(len(frame), count)
+            old_metadata_dir = prepare_dataset.METADATA
+            prepare_dataset.METADATA = root / "metadata"
+            try:
+                report = prepare_dataset.prepare(root, root / "processed")
+            finally:
+                prepare_dataset.METADATA = old_metadata_dir
+            self.assertTrue(report["source"]["synthetic"])
+            prepared_source = json.loads(
+                (root / "processed" / "dataset_source.json").read_text(
+                    encoding="utf-8"
+                )
+            )
+            self.assertTrue(prepared_source["synthetic"])
+
     def test_selects_top_four_topics_using_train_only_counts(self):
         frame = pd.DataFrame({
             "topic": ["economie"] * 9
@@ -100,6 +160,12 @@ class OnambelePipelineTests(unittest.TestCase):
             )
             self.assertTrue(
                 (metadata_dir / "cleaning_report.json").is_file()
+            )
+            source_path = output_dir / "dataset_source.json"
+            self.assertTrue(source_path.is_file())
+            self.assertEqual(
+                json.loads(source_path.read_text(encoding="utf-8"))["dataset"],
+                "reciTAL/mlsum",
             )
             mapping = json.loads(
                 (output_dir / "classes.json").read_text(encoding="utf-8")

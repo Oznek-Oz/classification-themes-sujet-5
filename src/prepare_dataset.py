@@ -146,6 +146,30 @@ def prepare(raw_dir: Path = RAW, output_dir: Path = PROCESSED) -> dict:
     classes, top_topic_counts = select_top_topics(raw_splits["train"])
     cleaned, cleaning_report = clean_splits(raw_splits, classes)
     balanced_train, balance_report = balance_train(cleaned["train"], classes)
+    manifest_path = raw_dir / "dataset_manifest.json"
+    manifest = (
+        json.loads(manifest_path.read_text(encoding="utf-8"))
+        if manifest_path.is_file()
+        else None
+    )
+    source = (
+        {
+            "dataset": manifest["dataset_name"],
+            "synthetic": True,
+            "description": manifest["source"],
+            "usage": manifest["purpose"],
+            "warning": manifest["warning"],
+        }
+        if manifest and manifest.get("synthetic")
+        else {
+            "dataset": "reciTAL/mlsum",
+            "configuration": "fr",
+            "license": (
+                "Non-commercial research only; underlying article rights remain "
+                "with the original publishers. Do not redistribute corpus text."
+            ),
+        }
+    )
 
     output_dir.mkdir(parents=True, exist_ok=True)
     METADATA.mkdir(parents=True, exist_ok=True)
@@ -156,6 +180,10 @@ def prepare(raw_dir: Path = RAW, output_dir: Path = PROCESSED) -> dict:
     }
     (output_dir / "classes.json").write_text(
         json.dumps(class_mapping, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    (output_dir / "dataset_source.json").write_text(
+        json.dumps(source, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
     save_parquet(balanced_train, output_dir / "train_clean.parquet")
@@ -171,14 +199,7 @@ def prepare(raw_dir: Path = RAW, output_dir: Path = PROCESSED) -> dict:
 
     report = {
         "acquisition_timestamp_utc": datetime.now(timezone.utc).isoformat(),
-        "source": {
-            "dataset": "reciTAL/mlsum",
-            "configuration": "fr",
-            "license": (
-                "Non-commercial research only; underlying article rights remain "
-                "with the original publishers. Do not redistribute corpus text."
-            ),
-        },
+        "source": source,
         "classes": classes,
         "label2id": {label: index for index, label in enumerate(classes)},
         "id2label": {str(index): label for index, label in enumerate(classes)},
@@ -204,6 +225,7 @@ def prepare(raw_dir: Path = RAW, output_dir: Path = PROCESSED) -> dict:
         },
         "generated_files": [
             "classes.json",
+            "dataset_source.json",
             "train_clean.parquet",
             "validation_selected.parquet",
             "test_selected.parquet",

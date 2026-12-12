@@ -1,0 +1,5 @@
+rank,topic,count,proportion_pct,cumulative_pct
+1,politique,120,25.0,25.0
+2,economie,120,25.0,50.0
+3,culture,120,25.0,75.0
+4,sport,120,25.0,100.0

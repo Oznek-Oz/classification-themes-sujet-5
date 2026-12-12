@@ -1,1 +1,2 @@
 -r requirements_phase1.txt
+python-pptx>=1.0.2

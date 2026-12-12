@@ -25,8 +25,10 @@ python src/train_models.py
 ```
 
 Le téléchargeur utilise HTTP Range et ne transfère que `title` et `topic`.
-Si l'accès réseau est indisponible, placer les shards
-Parquet dans `data/raw/mlsum_fr_light/` en les nommant
+Pour tester le pipeline sans connexion, générez un jeu synthétique avec
+`python src/generate_sample_dataset.py` (ce jeu n'est pas utilisable comme
+résultat MLSUM). Sinon, placer les shards Parquet dans
+`data/raw/mlsum_fr_light/` en les nommant
 `train_0000.parquet`, `validation_0000.parquet` et `test_0000.parquet` (plus
 tous les shards supplémentaires du train). Ces fichiers ne doivent pas être
 commités.

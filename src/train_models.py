@@ -191,6 +191,12 @@ def train_and_evaluate(
     max_per_class: int = TRAIN_CAP_PER_CLASS,
 ) -> dict:
     train, validation, test, classes = load_experiment_data(data_dir)
+    source_path = data_dir / "dataset_source.json"
+    data_source = (
+        json.loads(source_path.read_text(encoding="utf-8"))
+        if source_path.is_file()
+        else {"dataset": "unknown", "provenance_available": False}
+    )
     train = cap_training_set(train, max_per_class)
     model_dir.mkdir(parents=True, exist_ok=True)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -280,6 +286,7 @@ def train_and_evaluate(
         plot_mlp_learning_curve(trained["tfidf_mlp"], output_dir)
 
     results = {
+        "data_source": data_source,
         "seed": SEED,
         "train_cap_per_class": max_per_class,
         "split_sizes": {
@@ -316,6 +323,11 @@ def train_and_evaluate(
         json.dumps(results, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
+    if data_source.get("synthetic"):
+        print(
+            "ATTENTION : résultats obtenus sur des données synthétiques; "
+            "ils ne représentent pas les performances MLSUM."
+        )
     print(json.dumps(results, ensure_ascii=False, indent=2))
     return results
 

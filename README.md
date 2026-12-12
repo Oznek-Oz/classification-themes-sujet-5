@@ -237,6 +237,13 @@ python src/train_models.py
 python demo/classifier.py "Le club remporte le championnat"
 ```
 
+Pour vérifier le flux sans téléchargement, un jeu **synthétique** (720 titres,
+quatre classes équilibrées et splits distincts) peut être créé avec
+`python src/generate_sample_dataset.py`. Il est écrit dans
+`data/raw/mlsum_fr_light/` et marqué comme synthétique dans son manifeste.
+Il sert uniquement à valider le code : ses scores ne sont pas des résultats
+académiques MLSUM.
+
 Le téléchargeur ne conserve que les champs légers nécessaires, les scripts
 reçoivent les trois splits officiels et nettoient les titres vides, doublons
 inter-splits et étiquettes contradictoires. Le jeu d'entraînement est équilibré
@@ -248,6 +255,11 @@ sélectionne par F1 macro de validation, puis mesure le modèle retenu une seule
 fois sur test. Les métriques, prédictions, courbes et matrice de confusion sont
 écrites localement dans `outputs/`; le pipeline déployable est dans `models/`.
 Le notebook associé est `notebooks/02_modelisation_evaluation.ipynb`.
+Le notebook exécutable de bout en bout, y compris les diagnostics d'erreurs,
+est `notebooks/03_pipeline_complet.ipynb`. Le rapport de synthèse est
+`report/rapport_sujet5.md` et la présentation 10 diapositives est
+`presentation/rapport_sujet5.pptx` (reproductible avec
+`python presentation/generate_slides.py`).
 
 MLSUM est destiné à la recherche non commerciale et les droits des articles
 restent ceux des éditeurs d'origine. Ne pas publier les fichiers de données ni

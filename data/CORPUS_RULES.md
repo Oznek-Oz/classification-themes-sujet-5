@@ -6,6 +6,11 @@
 - **Dépôt Hugging Face :** `reciTAL/mlsum` (configuration `fr`)
 - **Usage :** strictement pédagogique et académique (recherche non commerciale uniquement).
 
+Un jeu de titres synthétiques peut être généré pour tester l'exécution du
+pipeline (`python src/generate_sample_dataset.py`). Il est explicitement marqué
+comme synthétique, ne remplace pas MLSUM et ne doit pas servir à rapporter les
+performances du projet.
+
 ## 2. Sélection des 4 thèmes
 
 1. Compter les occurrences de chaque étiquette `topic` sur le split d'entraînement brut de `mlsum` (`fr`).
