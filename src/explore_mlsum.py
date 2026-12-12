@@ -17,18 +17,17 @@ from typing import Any
 
 import datasets
 import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from datasets import DatasetDict, load_dataset
 
-# Backend non interactif pour l'export des figures sans interface graphique
-matplotlib.use("Agg")
-
 SEED = 42
 DATASET_ID = "reciTAL/mlsum"
 DATASET_CONFIG = "fr"
-REQUIRED_FIELDS = ("title", "summary", "text", "topic")
+REQUIRED_FIELDS = ("title", "topic")
+OPTIONAL_FIELDS = ("summary", "text", "date", "url")
 
 
 def set_seed(seed: int = SEED) -> None:
@@ -43,16 +42,29 @@ def get_project_root() -> Path:
 
 
 def load_mlsum_fr() -> DatasetDict:
-    """Charge la configuration française de MLSUM depuis `data/raw/mlsum_fr/` ou Hugging Face.
+    """Charge MLSUM français depuis les fichiers locaux ou Hugging Face.
 
-    1. Si les fichiers JSONL officiels (`fr_train.jsonl`, `fr_val.jsonl`, `fr_test.jsonl`)
-       existent dans `data/raw/mlsum_fr/`, charge hors ligne.
-    2. Si les fichiers Parquet locaux existent dans `data/raw/mlsum_fr/`, charge hors ligne.
-    3. Sinon, privilégie les fichiers Parquet auto-convertis sur Hugging Face
-       (`refs/convert/parquet`, dossier `fr/`).
-    4. En dernier recours, tente le chargement standard (`trust_remote_code=True`).
+    Les shards légers produits par ``fetch_mlsum_light.py`` sont prioritaires :
+    ils évitent de charger la colonne ``text`` pour une analyse qui n'en a pas
+    besoin.
     """
-    local_dir = get_project_root() / "data" / "raw" / "mlsum_fr"
+    root = get_project_root() / "data" / "raw"
+    light_dir = root / "mlsum_fr_light"
+    light_splits = {
+        split: sorted(light_dir.glob(f"{split}_*.parquet"))
+        for split in ("train", "validation", "test")
+    }
+    if all(files for files in light_splits.values()):
+        print(f"[Info] Chargement des shards légers locaux depuis {light_dir}")
+        return load_dataset(
+            "parquet",
+            data_files={
+                split: [str(path) for path in files]
+                for split, files in light_splits.items()
+            },
+        )
+
+    local_dir = root / "mlsum_fr"
     jsonl_splits = {
         "train": local_dir / "fr_train.jsonl",
         "validation": local_dir / "fr_val.jsonl",
@@ -111,10 +123,16 @@ def inspect_splits_and_fields(dataset: DatasetDict) -> dict[str, Any]:
     for split_name, split_ds in dataset.items():
         columns = list(split_ds.column_names)
         missing_expected = [col for col in REQUIRED_FIELDS if col not in columns]
+        if missing_expected:
+            raise ValueError(
+                f"Champs requis absents du split {split_name}: {missing_expected}"
+            )
 
-        df_fields = split_ds.select_columns(
-            [col for col in REQUIRED_FIELDS if col in columns]
-        ).to_pandas()
+        fields_to_check = [
+            col for col in (*REQUIRED_FIELDS, *OPTIONAL_FIELDS)
+            if col in columns and col in REQUIRED_FIELDS
+        ]
+        df_fields = split_ds.select_columns(fields_to_check).to_pandas()
 
         null_or_empty_counts: dict[str, int] = {}
         for col in df_fields.columns:
@@ -152,26 +170,19 @@ def compute_topic_distribution(df_train: pd.DataFrame) -> pd.DataFrame:
 
 
 def compute_text_length_stats(df_train: pd.DataFrame) -> dict[str, dict[str, float]]:
-    """Calcule les statistiques descriptives de longueur (en mots) par champ."""
-    stats: dict[str, dict[str, float]] = {}
-    for col in ("title", "summary", "text"):
-        if col not in df_train.columns:
-            continue
-        lengths = (
-            df_train[col]
-            .fillna("")
-            .astype(str)
-            .str.split()
-            .str.len()
-        )
-        stats[col] = {
+    """Calcule les statistiques de longueur des seuls titres nécessaires."""
+    lengths = (
+        df_train["title"].fillna("").astype(str).str.split().str.len()
+    )
+    return {
+        "title": {
             "min_words": float(lengths.min()),
             "median_words": float(lengths.median()),
             "mean_words": float(lengths.mean()),
             "p95_words": float(lengths.quantile(0.95)),
             "max_words": float(lengths.max()),
         }
-    return stats
+    }
 
 
 def plot_topic_distribution(dist_df: pd.DataFrame, output_path: Path, top_k_display: int = 20) -> None:
@@ -270,7 +281,7 @@ def run_exploration() -> dict[str, Any]:
         print(f"- Split '{split_name}': {info['num_rows']} lignes | colonnes={info['columns']}")
         print(f"  Valeurs nulles/vides: {info['null_or_empty_counts']}")
 
-    df_train = dataset["train"].to_pandas()
+    df_train = dataset["train"].select_columns(["title", "topic"]).to_pandas()
 
     print("\n=== Distribution des thèmes (`topic`) sur le split train ===")
     dist_df = compute_topic_distribution(df_train)
@@ -310,6 +321,11 @@ def run_exploration() -> dict[str, Any]:
         "acquisition_timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "dataset_id": DATASET_ID,
         "dataset_config": DATASET_CONFIG,
+        "dataset_url": "https://huggingface.co/datasets/reciTAL/mlsum",
+        "license_note": (
+            "Usage de recherche non commerciale uniquement ; les droits des "
+            "articles restent ceux des éditeurs d'origine."
+        ),
         "seed": SEED,
         "versions": {
             "python": sys.version.split()[0],
@@ -328,8 +344,13 @@ def run_exploration() -> dict[str, Any]:
     }
 
     summary_json_path = metadata_dir / "phase1_exploration_summary.json"
+    safe_metadata = {
+        key: value
+        for key, value in summary_payload.items()
+        if key != "examples_top4_train"
+    }
     summary_json_path.write_text(
-        json.dumps(summary_payload, ensure_ascii=False, indent=2),
+        json.dumps(safe_metadata, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
 

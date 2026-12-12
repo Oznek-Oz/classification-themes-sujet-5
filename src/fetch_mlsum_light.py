@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 import time
 from pathlib import Path
 from typing import Any
@@ -42,21 +43,26 @@ class ResilientHttpRangeFile(io.RawIOBase):
     def _fetch_size(self) -> int:
         for attempt in range(1, self.max_retries + 1):
             try:
-                resp = self.session.head(self.url, allow_redirects=True, timeout=self.timeout)
-                resp.raise_for_status()
-                self._resolved_url = resp.url
-                length = resp.headers.get("Content-Length")
-                if length is not None:
-                    return int(length)
+                with self.session.head(
+                    self.url,
+                    allow_redirects=True,
+                    timeout=self.timeout,
+                ) as resp:
+                    resp.raise_for_status()
+                    self._resolved_url = resp.url
+                    length = resp.headers.get("Content-Length")
+                    if length is not None:
+                        return int(length)
                 # Secours via Content-Range sur 1 octet
-                r2 = self.session.get(
+                with self.session.get(
                     self._resolved_url,
                     headers={"Range": "bytes=0-0"},
                     timeout=self.timeout,
-                )
-                cr = r2.headers.get("Content-Range", "")
-                if "/" in cr:
-                    return int(cr.split("/")[-1])
+                ) as r2:
+                    r2.raise_for_status()
+                    cr = r2.headers.get("Content-Range", "")
+                    if r2.status_code == 206 and "/" in cr:
+                        return int(cr.split("/")[-1])
             except Exception as exc:
                 print(f"  [HTTP] HEAD tentative {attempt}/{self.max_retries}: {exc}", flush=True)
                 time.sleep(min(2 * attempt, 10))
@@ -96,19 +102,28 @@ class ResilientHttpRangeFile(io.RawIOBase):
         headers = {"Range": f"bytes={self.pos}-{end}"}
         for attempt in range(1, self.max_retries + 1):
             try:
-                resp = self.session.get(
+                with self.session.get(
                     self._resolved_url,
                     headers=headers,
                     timeout=self.timeout,
                     allow_redirects=True,
-                )
-                if resp.status_code in (200, 206):
+                ) as resp:
+                    if resp.status_code != 206:
+                        raise RuntimeError(
+                            f"Le serveur n'a pas honoré Range (HTTP {resp.status_code})"
+                        )
+                    match = re.fullmatch(
+                        r"bytes (\d+)-(\d+)/(\d+|\*)",
+                        resp.headers.get("Content-Range", ""),
+                    )
+                    if not match or int(match.group(1)) != self.pos:
+                        raise RuntimeError("En-tête Content-Range absent ou incohérent")
                     data = resp.content
-                    if resp.status_code == 200 and len(data) > (end - self.pos + 1):
-                        data = data[self.pos : end + 1]
+                    expected = int(match.group(2)) - int(match.group(1)) + 1
+                    if len(data) != expected or expected > end - self.pos + 1:
+                        raise RuntimeError("Taille de la réponse HTTP Range incohérente")
                     self.pos += len(data)
                     return data
-                raise RuntimeError(f"HTTP {resp.status_code}")
             except Exception as exc:
                 print(
                     f"  [HTTP] Range {self.pos}-{end} tentative {attempt}/{self.max_retries}: {exc}",
@@ -185,24 +200,34 @@ def fetch_shard_columns(
             flush=True,
         )
 
-        tables: list[pa.Table] = []
         t0 = time.perf_counter()
-        for rg_idx in range(n_groups):
-            rg_cache = rg_dir / f"rg_{rg_idx:04d}.parquet"
-            if rg_cache.exists():
-                tbl = pq.read_table(rg_cache)
-            else:
-                tbl = pf.read_row_group(rg_idx, columns=columns)
-                pq.write_table(tbl, rg_cache, compression="snappy")
-            tables.append(tbl)
-            elapsed = time.perf_counter() - t0
-            print(
-                f"  [{out_path.name}] groupe {rg_idx + 1}/{n_groups} ({elapsed:.1f}s)",
-                flush=True,
-            )
+        writer = None
+        try:
+            for rg_idx in range(n_groups):
+                rg_cache = rg_dir / f"rg_{rg_idx:04d}.parquet"
+                if rg_cache.exists():
+                    tbl = pq.read_table(rg_cache)
+                else:
+                    tbl = pf.read_row_group(rg_idx, columns=columns)
+                    pq.write_table(tbl, rg_cache, compression="snappy")
+                if writer is None:
+                    writer = pq.ParquetWriter(
+                        out_path,
+                        tbl.schema,
+                        compression="snappy",
+                    )
+                writer.write_table(tbl)
+                elapsed = time.perf_counter() - t0
+                print(
+                    f"  [{out_path.name}] groupe {rg_idx + 1}/{n_groups} ({elapsed:.1f}s)",
+                    flush=True,
+                )
+        finally:
+            if writer is not None:
+                writer.close()
 
-    full_table = pa.concat_tables(tables)
-    pq.write_table(full_table, out_path, compression="snappy")
+        if writer is None:
+            raise ValueError(f"Aucun groupe de lignes dans le shard {url}")
     footer_meta_path.write_text(
         json.dumps(footer_stats, ensure_ascii=False, indent=2),
         encoding="utf-8",

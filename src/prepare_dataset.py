@@ -1,151 +1,190 @@
-﻿from pathlib import Path
+"""Clean MLSUM splits and prepare leakage-free, balanced training data."""
+
+from __future__ import annotations
+
 import json
+import re
+import unicodedata
+from pathlib import Path
+
 import pandas as pd
 
-# --------------------------------------------------
-# CONFIGURATION
-# --------------------------------------------------
+
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw" / "mlsum_fr_light"
 PROCESSED = ROOT / "data" / "processed"
 METADATA = ROOT / "data" / "metadata"
-
-CLASSES = ["economie", "idees", "politique", "societe"]
+CLASSES = ["culture", "economie", "politique", "sport"]
+SEED = 42
 COLUMNS = ["title", "summary", "topic", "date", "url"]
+SPLIT_NAMES = ("train", "validation", "test")
 
 
-def load_split(name):
-    files = sorted(RAW.glob(f"{name}_*.parquet"))
+def clean_text(value: object) -> str:
+    if value is None or pd.isna(value):
+        return ""
+    value = unicodedata.normalize("NFKC", str(value))
+    return re.sub(r"\s+", " ", value).strip()
+
+
+def title_key(value: object) -> str:
+    return clean_text(value).casefold()
+
+
+def load_split(name: str, raw_dir: Path = RAW) -> pd.DataFrame:
+    files = sorted(raw_dir.glob(f"{name}_*.parquet"))
     if not files:
-        raise FileNotFoundError(f"Aucun fichier {name}_*.parquet dans {RAW}")
-
+        raise FileNotFoundError(f"Aucun fichier {name}_*.parquet dans {raw_dir}")
     frames = [pd.read_parquet(file, columns=COLUMNS) for file in files]
     return pd.concat(frames, ignore_index=True)
 
 
-def normalize(series):
-    return (
-        series.fillna("")
-        .astype(str)
-        .str.casefold()
-        .str.split()
-        .str.join(" ")
+def clean_splits(raw_splits: dict[str, pd.DataFrame]) -> tuple[dict[str, pd.DataFrame], dict]:
+    """Filter labels, normalize text and remove duplicate/conflicting headlines."""
+    filtered: dict[str, pd.DataFrame] = {}
+    before_counts = {}
+    for split_name in SPLIT_NAMES:
+        frame = raw_splits[split_name].copy()
+        before_counts[split_name] = len(frame)
+        frame["title"] = frame["title"].map(clean_text)
+        frame["topic"] = (
+            frame["topic"].fillna("").astype(str).str.strip().str.casefold()
+        )
+        frame["summary"] = frame["summary"].map(clean_text)
+        frame = frame[
+            frame["topic"].isin(CLASSES) & frame["title"].ne("")
+        ].copy()
+        frame["_title_key"] = frame["title"].map(title_key)
+        frame["_split"] = split_name
+        filtered[split_name] = frame
+
+    combined = pd.concat(
+        [filtered[name] for name in SPLIT_NAMES],
+        ignore_index=True,
     )
+    labels_per_title = combined.groupby("_title_key")["topic"].nunique()
+    conflicting_keys = set(labels_per_title[labels_per_title > 1].index)
+    ambiguous = combined[combined["_title_key"].isin(conflicting_keys)].copy()
+    combined = combined[~combined["_title_key"].isin(conflicting_keys)].copy()
 
-
-def save_parquet(df, filename):
-    df.to_parquet(PROCESSED / filename, index=False)
-
-
-def main():
-    PROCESSED.mkdir(parents=True, exist_ok=True)
-    METADATA.mkdir(parents=True, exist_ok=True)
-
-    print("Chargement des données...")
-    train_raw = load_split("train")
-    validation_raw = load_split("validation")
-    test_raw = load_split("test")
+    # Keep one occurrence globally; split order gives train priority over validation/test.
+    rows_before_deduplication = len(combined)
+    combined = combined.drop_duplicates(subset="_title_key", keep="first")
+    duplicate_rows_removed = rows_before_deduplication - len(combined)
+    cleaned = {
+        split_name: combined[combined["_split"].eq(split_name)].copy()
+        for split_name in SPLIT_NAMES
+    }
 
     report = {
-        "classes": CLASSES,
-        "source_columns": COLUMNS,
-        "normalization": "minuscules et espaces normalisés ; ponctuation et accents conservés",
-        "splits": {}
-    }
-
-    # Sélection des quatre classes
-    train = train_raw[train_raw["topic"].isin(CLASSES)].copy()
-    validation = validation_raw[
-        validation_raw["topic"].isin(CLASSES)
-    ].copy()
-    test = test_raw[test_raw["topic"].isin(CLASSES)].copy()
-
-    report["splits"]["train"] = {
-        "lignes_brutes": len(train_raw),
-        "lignes_quatre_classes": len(train)
-    }
-    report["splits"]["validation"] = {
-        "lignes_brutes": len(validation_raw),
-        "lignes_quatre_classes": len(validation)
-    }
-    report["splits"]["test"] = {
-        "lignes_brutes": len(test_raw),
-        "lignes_quatre_classes": len(test)
-    }
-
-    # Retrait des lignes sans titre ou résumé du train uniquement
-    valid_content = (
-        train["title"].fillna("").astype(str).str.strip().ne("")
-        & train["summary"].fillna("").astype(str).str.strip().ne("")
-    )
-    train = train.loc[valid_content].copy()
-    report["splits"]["train"]["lignes_sans_titre_ou_resume_retirees"] = (
-        int((~valid_content).sum())
-    )
-
-    # Détection des contenus strictement identiques après normalisation
-    normalized_title = normalize(train["title"])
-    normalized_summary = normalize(train["summary"])
-    train["_content_key"] = normalized_title + "\x1f" + normalized_summary
-
-    label_counts = train.groupby("_content_key")["topic"].nunique()
-    ambiguous_keys = label_counts[label_counts > 1].index
-
-    ambiguous = train[train["_content_key"].isin(ambiguous_keys)].copy()
-    unambiguous = train[~train["_content_key"].isin(ambiguous_keys)].copy()
-
-    # Une seule occurrence par groupe de contenu et de classe
-    before_deduplication = len(unambiguous)
-    clean = unambiguous.drop_duplicates(
-        subset=["_content_key"], keep="first"
-    ).copy()
-
-    removed_duplicates = before_deduplication - len(clean)
-
-    # Retirer la colonne technique
-    clean.drop(columns=["_content_key"], inplace=True)
-    ambiguous.drop(columns=["_content_key"], inplace=True)
-
-    # Sauvegarde des jeux de données
-    save_parquet(clean, "train_clean.parquet")
-    save_parquet(ambiguous, "train_ambiguous.parquet")
-    save_parquet(validation, "validation_selected.parquet")
-    save_parquet(test, "test_selected.parquet")
-
-    # Rapport détaillé
-    report["nettoyage_train"] = {
-        "groupes_contenu_avec_labels_contradictoires": int(len(ambiguous_keys)),
-        "lignes_isolees_pour_ambiguite": int(len(ambiguous)),
-        "lignes_supprimees_comme_doublons_exacts_meme_classe": int(removed_duplicates),
-        "lignes_finales_train": int(len(clean)),
-        "repartition_finale": {
-            str(k): int(v)
-            for k, v in clean["topic"].value_counts().items()
+        "raw_rows": before_counts,
+        "selected_nonempty_rows": {
+            name: int(len(filtered[name])) for name in SPLIT_NAMES
         },
-        "validation_et_test_modifies": False
+        "conflicting_title_keys_removed": int(len(conflicting_keys)),
+        "ambiguous_rows_isolated": int(len(ambiguous)),
+        "cleaned_unique_rows": {
+            name: int(len(cleaned[name])) for name in SPLIT_NAMES
+        },
+        "duplicate_titles_removed_globally": int(duplicate_rows_removed),
+    }
+    return cleaned, report
+
+
+def balance_train(train: pd.DataFrame, seed: int = SEED) -> tuple[pd.DataFrame, dict]:
+    counts = train["topic"].value_counts()
+    missing = sorted(set(CLASSES) - set(counts.index))
+    if missing:
+        raise ValueError(f"Classes absentes du train : {missing}")
+    target = int(counts.min())
+    balanced = (
+        train.groupby("topic", group_keys=False)
+        .sample(n=target, random_state=seed)
+        .sample(frac=1, random_state=seed)
+        .reset_index(drop=True)
+    )
+    return balanced, {
+        "method": "reproducible majority-class undersampling",
+        "seed": seed,
+        "target_per_class": target,
+        "before": {str(k): int(v) for k, v in counts.sort_index().items()},
+        "after": {
+            str(k): int(v)
+            for k, v in balanced["topic"].value_counts().sort_index().items()
+        },
     }
 
-    report["fichiers_generes"] = [
-        "train_clean.parquet",
-        "train_ambiguous.parquet",
-        "validation_selected.parquet",
-        "test_selected.parquet"
-    ]
 
-    report_path = METADATA / "cleaning_report.json"
-    report_path.write_text(
-        json.dumps(report, ensure_ascii=False, indent=2),
-        encoding="utf-8"
+def save_parquet(frame: pd.DataFrame, path: Path) -> None:
+    frame.drop(columns=["_title_key", "_split"], errors="ignore").to_parquet(
+        path,
+        index=False,
     )
 
-    print("\nPRÉPARATION TERMINÉE")
-    print("--------------------")
-    print(f"Train nettoyé : {len(clean):,} lignes")
-    print(f"Lignes ambiguës isolées : {len(ambiguous):,}")
-    print(f"Doublons retirés : {removed_duplicates:,}")
-    print(f"Validation : {len(validation):,} lignes")
-    print(f"Test : {len(test):,} lignes")
-    print(f"\nRapport : {report_path}")
+
+def prepare(raw_dir: Path = RAW, output_dir: Path = PROCESSED) -> dict:
+    raw_splits = {name: load_split(name, raw_dir) for name in SPLIT_NAMES}
+    cleaned, cleaning_report = clean_splits(raw_splits)
+    balanced_train, balance_report = balance_train(cleaned["train"])
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    METADATA.mkdir(parents=True, exist_ok=True)
+    save_parquet(balanced_train, output_dir / "train_clean.parquet")
+    save_parquet(cleaned["validation"], output_dir / "validation_selected.parquet")
+    save_parquet(cleaned["test"], output_dir / "test_selected.parquet")
+    save_parquet(
+        pd.concat(
+            [cleaned[name] for name in SPLIT_NAMES],
+            ignore_index=True,
+        ),
+        output_dir / "corpus_cleaned.parquet",
+    )
+
+    report = {
+        "source": {
+            "dataset": "reciTAL/mlsum",
+            "configuration": "fr",
+            "license": (
+                "Non-commercial research only; underlying article rights remain "
+                "with the original publishers. Do not redistribute corpus text."
+            ),
+        },
+        "classes": CLASSES,
+        "text_field": "title",
+        "normalization": (
+            "Unicode NFKC and whitespace normalization; case, accents and "
+            "punctuation preserved in text; case-folded title key for deduplication."
+        ),
+        "cleaning": cleaning_report,
+        "train_balance": balance_report,
+        "split_class_counts": {
+            name: {
+                str(k): int(v)
+                for k, v in frame["topic"].value_counts().sort_index().items()
+            }
+            for name, frame in {
+                "train": balanced_train,
+                "validation": cleaned["validation"],
+                "test": cleaned["test"],
+            }.items()
+        },
+        "generated_files": [
+            "train_clean.parquet",
+            "validation_selected.parquet",
+            "test_selected.parquet",
+            "corpus_cleaned.parquet",
+        ],
+    }
+    (METADATA / "cleaning_report.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    return report
+
+
+def main() -> None:
+    report = prepare()
+    print(json.dumps(report, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

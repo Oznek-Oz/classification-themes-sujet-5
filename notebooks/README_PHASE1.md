@@ -14,22 +14,37 @@ pip install -r requirements_phase1.txt
 ```
 
 ## Exécution
-Depuis le dossier contenant le script :
+Depuis la racine du dépôt, télécharger les colonnes utiles et préparer les
+splits nettoyés :
 
 ```bash
-python 01_exploration_mlsum.py
+python src/fetch_mlsum_light.py
+python src/explore_mlsum.py
+python src/prepare_dataset.py
+python src/train_models.py
 ```
 
-Le chargement initial de MLSUM peut demander plusieurs Go d'espace disque et une connexion Internet stable.
+Le téléchargeur utilise HTTP Range et n'enregistre que `title`, `summary`,
+`topic`, `date` et `url`. Si l'accès réseau est indisponible, placer les shards
+Parquet dans `data/raw/mlsum_fr_light/` en les nommant
+`train_0000.parquet`, `validation_0000.parquet` et `test_0000.parquet` (plus
+tous les shards supplémentaires du train). Ces fichiers ne doivent pas être
+commités.
 
 ## Résultats
-Les fichiers sont créés dans `outputs/`. Le script calcule les quatre thèmes à partir du split d'entraînement uniquement. Il n'effectue pas encore de sous-échantillonnage ni de séparation personnalisée 70/15/15 : les splits officiels du corpus sont conservés à cette étape pour éviter de mélanger exploration et préparation finale.
+Les splits officiels sont conservés. Le nettoyage retire les titres vides,
+les doublons normalisés entre splits et les titres portant des étiquettes
+contradictoires. Seul l'entraînement est sous-échantillonné de manière
+reproductible pour équilibrer les classes ; les proportions naturelles de
+validation/test restent visibles dans le rapport.
 
 ## À faire après exécution
-Transmettre à l'équipe :
-- `topic_frequencies_train.csv`
-- `top4_counts_by_split.csv`
-- `exploration_metadata.json`
-- `distribution_topics_train.png`
+Les distributions exploratoires et le rapport de nettoyage sont écrits dans
+`data/metadata/`. Les résultats de comparaison, matrice de confusion et
+courbes du MLP sont dans `outputs/`, ainsi que les erreurs du modèle retenu.
+Le modèle retenu est écrit dans
+`models/classifier_pipeline.joblib`.
 
-Ne pas figer les quatre thèmes avant examen de ces résultats et vérification de leur cohérence sémantique.
+Les classes d'expérience sont `culture`, `economie`, `politique` et `sport`.
+Les résultats produits sont locaux ; aucun texte du corpus ni modèle entraîné
+ne doit être publié sans vérification des conditions de la source.
