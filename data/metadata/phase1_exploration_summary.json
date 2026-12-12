@@ -1,5 +1,5 @@
 {
-  "acquisition_timestamp_utc": "2026-12-12T16:36:52.886507+00:00",
+  "acquisition_timestamp_utc": "2026-12-12T16:49:41.989053+00:00",
   "dataset_id": "sujet5_synthetic_french_titles",
   "dataset_config": null,
   "dataset_url": null,
@@ -15,7 +15,7 @@
   },
   "splits": {
     "train": {
-      "num_rows": 480,
+      "num_rows": 5000,
       "columns": [
         "title",
         "topic"
@@ -27,7 +27,7 @@
       }
     },
     "validation": {
-      "num_rows": 120,
+      "num_rows": 1000,
       "columns": [
         "title",
         "topic"
@@ -39,7 +39,7 @@
       }
     },
     "test": {
-      "num_rows": 120,
+      "num_rows": 1000,
       "columns": [
         "title",
         "topic"
@@ -55,29 +55,29 @@
   "top4_topics_train": [
     {
       "rank": 1,
-      "topic": "politique",
-      "count": 120,
+      "topic": "culture",
+      "count": 1250,
       "proportion_pct": 25.0,
       "cumulative_pct": 25.0
     },
     {
       "rank": 2,
       "topic": "economie",
-      "count": 120,
+      "count": 1250,
       "proportion_pct": 25.0,
       "cumulative_pct": 50.0
     },
     {
       "rank": 3,
-      "topic": "culture",
-      "count": 120,
+      "topic": "sport",
+      "count": 1250,
       "proportion_pct": 25.0,
       "cumulative_pct": 75.0
     },
     {
       "rank": 4,
-      "topic": "sport",
-      "count": 120,
+      "topic": "politique",
+      "count": 1250,
       "proportion_pct": 25.0,
       "cumulative_pct": 100.0
     }
@@ -87,29 +87,29 @@
     "train": [
       {
         "rank": 1,
-        "topic": "politique",
-        "count": 120,
+        "topic": "culture",
+        "count": 1250,
         "proportion_pct": 25.0,
         "cumulative_pct": 25.0
       },
       {
         "rank": 2,
         "topic": "economie",
-        "count": 120,
+        "count": 1250,
         "proportion_pct": 25.0,
         "cumulative_pct": 50.0
       },
       {
         "rank": 3,
-        "topic": "culture",
-        "count": 120,
+        "topic": "sport",
+        "count": 1250,
         "proportion_pct": 25.0,
         "cumulative_pct": 75.0
       },
       {
         "rank": 4,
-        "topic": "sport",
-        "count": 120,
+        "topic": "politique",
+        "count": 1250,
         "proportion_pct": 25.0,
         "cumulative_pct": 100.0
       }
@@ -117,29 +117,29 @@
     "validation": [
       {
         "rank": 1,
-        "topic": "economie",
-        "count": 30,
+        "topic": "sport",
+        "count": 250,
         "proportion_pct": 25.0,
         "cumulative_pct": 25.0
       },
       {
         "rank": 2,
-        "topic": "sport",
-        "count": 30,
+        "topic": "culture",
+        "count": 250,
         "proportion_pct": 25.0,
         "cumulative_pct": 50.0
       },
       {
         "rank": 3,
-        "topic": "politique",
-        "count": 30,
+        "topic": "economie",
+        "count": 250,
         "proportion_pct": 25.0,
         "cumulative_pct": 75.0
       },
       {
         "rank": 4,
-        "topic": "culture",
-        "count": 30,
+        "topic": "politique",
+        "count": 250,
         "proportion_pct": 25.0,
         "cumulative_pct": 100.0
       }
@@ -148,28 +148,28 @@
       {
         "rank": 1,
         "topic": "culture",
-        "count": 30,
+        "count": 250,
         "proportion_pct": 25.0,
         "cumulative_pct": 25.0
       },
       {
         "rank": 2,
-        "topic": "economie",
-        "count": 30,
+        "topic": "sport",
+        "count": 250,
         "proportion_pct": 25.0,
         "cumulative_pct": 50.0
       },
       {
         "rank": 3,
-        "topic": "sport",
-        "count": 30,
+        "topic": "politique",
+        "count": 250,
         "proportion_pct": 25.0,
         "cumulative_pct": 75.0
       },
       {
         "rank": 4,
-        "topic": "politique",
-        "count": 30,
+        "topic": "economie",
+        "count": 250,
         "proportion_pct": 25.0,
         "cumulative_pct": 100.0
       }
@@ -178,10 +178,10 @@
   "text_length_stats_train": {
     "title": {
       "min_words": 9.0,
-      "median_words": 11.0,
-      "mean_words": 11.191666666666666,
-      "p95_words": 13.0,
-      "max_words": 14.0
+      "median_words": 14.0,
+      "mean_words": 14.0786,
+      "p95_words": 17.0,
+      "max_words": 19.0
     }
   }
 }

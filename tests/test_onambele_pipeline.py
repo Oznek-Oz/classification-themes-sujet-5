@@ -61,22 +61,32 @@ class OnambelePipelineTests(unittest.TestCase):
     def test_synthetic_sample_generator_marks_data_and_writes_splits(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            manifest = generate_sample_dataset.generate(
-                root,
-                train_per_class=30,
-                validation_per_class=10,
-                test_per_class=10,
-            )
+            manifest = generate_sample_dataset.generate(root)
             self.assertTrue(manifest["synthetic"])
-            self.assertEqual(manifest["rows_per_class"]["train"], 30)
+            self.assertEqual(
+                manifest["rows_per_class"],
+                {"train": 1250, "validation": 250, "test": 250},
+            )
             for name, count in (
-                ("train", 120),
-                ("validation", 40),
-                ("test", 40),
+                ("train", 5000),
+                ("validation", 1000),
+                ("test", 1000),
             ):
                 frame = pd.read_parquet(root / f"{name}_0000.parquet")
                 self.assertEqual(frame.columns.tolist(), ["title", "topic"])
                 self.assertEqual(len(frame), count)
+                self.assertEqual(frame["title"].nunique(), count)
+            self.assertEqual(
+                manifest["rows_per_split"],
+                {"train": 5000, "validation": 1000, "test": 1000},
+            )
+            split_titles = {
+                name: set(pd.read_parquet(root / f"{name}_0000.parquet")["title"])
+                for name in ("train", "validation", "test")
+            }
+            self.assertFalse(split_titles["train"] & split_titles["validation"])
+            self.assertFalse(split_titles["train"] & split_titles["test"])
+            self.assertFalse(split_titles["validation"] & split_titles["test"])
             old_metadata_dir = prepare_dataset.METADATA
             prepare_dataset.METADATA = root / "metadata"
             try:

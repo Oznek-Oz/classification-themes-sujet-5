@@ -163,6 +163,21 @@ def build_deck() -> Path:
     models = results["models"]
     selected = results["selected_model"]
     test_metrics = models[selected]["test"]
+    split_sizes = results["split_sizes"]
+    split_rows = [["Split", "Total titres", "Effectif par thème"]]
+    for label, split in (
+        ("Train", "train"),
+        ("Validation", "validation"),
+        ("Test", "test"),
+    ):
+        counts = results["class_counts"][split]
+        count_values = set(counts.values())
+        per_class = (
+            f"{next(iter(count_values)):,} chacun".replace(",", " ")
+            if len(count_values) == 1
+            else f"{min(count_values):,}–{max(count_values):,}".replace(",", " ")
+        )
+        split_rows.append([label, f"{split_sizes[split]:,}".replace(",", " "), per_class])
     comparison_rows = [
         ["Approche", "F1 macro val.", "Accuracy val.", "Temps (s)"],
     ]
@@ -216,15 +231,11 @@ def build_deck() -> Path:
     add_background(slide)
     add_title(slide, "Données et provenance", "Corpus", 3)
     add_text(slide, "Cible académique : MLSUM français (reciTAL/mlsum, config fr), champs title et topic.", 0.9, 1.7, 11.5, 0.62, 18)
-    split_sizes = results["split_sizes"]
-    add_table(slide, [
-        ["Split", "Total titres", "Par thème"],
-        ["Train", str(split_sizes["train"]), "120"],
-        ["Validation", str(split_sizes["validation"]), "30"],
-        ["Test", str(split_sizes["test"]), "30"],
-    ], 1.05, 2.55, 6.6, 2.0)
-    add_text(slide, "4 thèmes synthétiques équilibrés", 8.15, 2.75, 4.0, 0.45, 20, TEAL, True)
-    add_text(slide, "720 titres artificiels générés localement. Accès MLSUM réel indisponible ici; licence MLSUM non commerciale et droits éditoriaux à respecter.", 8.15, 3.35, 4.1, 1.6, 16)
+    add_table(slide, split_rows, 1.05, 2.55, 6.6, 2.0)
+    class_count = len(results["classes"])
+    add_text(slide, f"{class_count} thèmes synthétiques équilibrés", 8.15, 2.75, 4.0, 0.45, 20, TEAL, True)
+    total_rows = sum(split_sizes.values())
+    add_text(slide, f"{total_rows:,} titres artificiels générés localement. Accès MLSUM réel indisponible ici; licence MLSUM non commerciale et droits éditoriaux à respecter.".replace(",", " "), 8.15, 3.35, 4.1, 1.6, 16)
     add_callout(slide, "Les métriques du jeu synthétique ne sont pas des résultats sur des articles.", 6.25, NAVY)
 
     # 4. Data preparation
