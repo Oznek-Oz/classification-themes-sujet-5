@@ -1,6 +1,7 @@
 import sys
 import tempfile
 import unittest
+import json
 from pathlib import Path
 
 import pandas as pd
@@ -59,6 +60,24 @@ class PrepareCorpusTests(unittest.TestCase):
                 ))
         finally:
             prepare_corpus.stream_records = old_stream
+
+    def test_reads_local_jsonl_extract(self):
+        articles = [
+            {"title": f"Headline {topic} {index}", "topic": topic}
+            for topic in ("culture", "economie", "politique", "sport")
+            for index in range(20)
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            data_file = root / "mlsum_extract.jsonl"
+            data_file.write_text(
+                "".join(json.dumps(item) + "\n" for item in articles),
+                encoding="utf-8",
+            )
+            result = list(prepare_corpus.stream_records(data_file))
+
+        self.assertEqual(len(result), 80)
+        self.assertEqual(result[0]["topic"], "culture")
 
 
 if __name__ == "__main__":

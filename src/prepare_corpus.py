@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import random
 import re
 import unicodedata
 from collections import Counter
@@ -40,8 +41,16 @@ def title_key(title: object) -> str:
     return re.sub(r"\s+", " ", title).strip()
 
 
-def stream_records(url: str):
-    request = Request(url, headers={"User-Agent": "Sujet5-academic-corpus/1.0"})
+def stream_records(source: str | Path):
+    source_text = str(source)
+    if isinstance(source, Path) or not source_text.startswith(("http://", "https://")):
+        with Path(source).open(encoding="utf-8") as data_file:
+            for line in data_file:
+                if line.strip():
+                    yield json.loads(line)
+        return
+
+    request = Request(source_text, headers={"User-Agent": "Sujet5-academic-corpus/1.0"})
     with urlopen(request, timeout=120) as response:
         for line in response:
             if line.strip():
@@ -49,43 +58,57 @@ def stream_records(url: str):
 
 
 def prepare(
-    url: str,
+    source: str | Path,
     max_per_class: int,
     project_root: Path,
     selected_topics: list[str] | None = None,
 ) -> dict:
-    records = []
+    records_by_topic = {}
+    seen_titles = set()
     raw_topic_counts = Counter()
+    cleaned_topic_counts = Counter()
+    rng = random.Random(SEED)
 
-    for article in stream_records(url):
+    for article in stream_records(source):
         topic = article.get("topic")
         title = normalise_title(article.get("title"))
         if not title or not topic:
             continue
         topic = str(topic).strip().casefold()
         raw_topic_counts[topic] += 1
-        records.append(
-            {
-                "title": title,
-                "topic": topic,
-                "date": article.get("date"),
-                "url": article.get("url"),
-            }
-        )
-
-    df = pd.DataFrame.from_records(records)
-    initial_count = len(df)
-    df["_title_key"] = df["title"].map(title_key)
-    df = df.drop_duplicates(subset=["title"], keep="first")
-    df = df.drop_duplicates(subset=["_title_key"], keep="first")
-    df = df[df["topic"].ne("inconnu")]
+        key = title_key(title)
+        if not key or key in seen_titles or topic == "inconnu":
+            continue
+        seen_titles.add(key)
+        cleaned_topic_counts[topic] += 1
+        count = cleaned_topic_counts[topic]
+        sample = records_by_topic.setdefault(topic, [])
+        record = {
+            "title": title,
+            "topic": topic,
+            "date": article.get("date"),
+            "url": article.get("url"),
+            "_title_key": key,
+        }
+        if len(sample) < max_per_class:
+            sample.append(record)
+        else:
+            replacement = rng.randrange(count)
+            if replacement < max_per_class:
+                sample[replacement] = record
 
     top_topics = (
         selected_topics
         if selected_topics
         else [topic for topic, _ in raw_topic_counts.most_common(4)]
     )
-    df = df[df["topic"].isin(top_topics)].copy()
+    df = pd.DataFrame.from_records(
+        record
+        for topic in top_topics
+        for record in records_by_topic.get(topic, [])
+    )
+    if df.empty:
+        raise ValueError(f"No usable records found for selected themes: {top_topics}")
 
     counts = df.groupby("topic").size()
     target = min(max_per_class, int(counts.min()))
@@ -144,12 +167,12 @@ def prepare(
         "source": {
             "name": "MLSUM",
             "configuration": "fr",
-            "url": url,
+            "location": str(source),
             "license": "Research only / non-commercial; publishers retain underlying rights",
         },
         "counts": {
-            "raw_records_with_title_and_topic": initial_count,
-            "after_cleaning_and_deduplication": len(df),
+            "raw_records_with_title_and_topic": sum(raw_topic_counts.values()),
+            "after_cleaning_and_deduplication": sum(cleaned_topic_counts.values()),
             "balanced_corpus": len(balanced),
             "selected_topics": top_topics,
             "target_per_class": target,
@@ -175,6 +198,11 @@ def prepare(
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", default=DEFAULT_URL)
+    parser.add_argument(
+        "--input-file",
+        type=Path,
+        help="Local MLSUM JSONL file or smaller JSONL extract; avoids downloading",
+    )
     parser.add_argument("--max-per-class", type=int, default=500)
     parser.add_argument(
         "--topics",
@@ -188,8 +216,9 @@ def main() -> None:
         default=Path(__file__).resolve().parents[1],
     )
     args = parser.parse_args()
+    source = args.input_file if args.input_file else args.url
     report = prepare(
-        args.url,
+        source,
         args.max_per_class,
         args.project_root,
         [topic.casefold() for topic in args.topics],

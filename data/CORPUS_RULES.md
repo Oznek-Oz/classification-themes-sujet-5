@@ -7,7 +7,10 @@
 - Usage : recherche pédagogique non commerciale uniquement
 - Droits : les droits des textes appartiennent aux éditeurs d’origine ; ne pas
   redistribuer le corpus brut dans le dépôt public
-- Acquérir les données localement avec `python src/prepare_corpus.py`
+- Utiliser un fichier MLSUM local avec
+  `python src/prepare_corpus.py --input-file data/raw/fr_train.jsonl`.
+  Un extrait JSONL local est aussi accepté, à condition d’avoir au moins
+  7 titres distincts dans chacune des quatre classes.
 
 ## Préparation
 
