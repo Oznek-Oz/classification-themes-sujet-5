@@ -31,7 +31,6 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data" / "processed"
 MODEL_DIR = ROOT / "models"
 OUTPUT_DIR = ROOT / "outputs"
-CLASSES = ["culture", "economie", "politique", "sport"]
 SEED = 42
 TRAIN_CAP_PER_CLASS = 10_000
 
@@ -83,7 +82,9 @@ def build_models() -> dict[str, Pipeline]:
     }
 
 
-def load_experiment_data(data_dir: Path = DATA_DIR) -> tuple[pd.DataFrame, ...]:
+def load_experiment_data(
+    data_dir: Path = DATA_DIR,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, list[str]]:
     files = [
         "train_clean.parquet",
         "validation_selected.parquet",
@@ -95,9 +96,17 @@ def load_experiment_data(data_dir: Path = DATA_DIR) -> tuple[pd.DataFrame, ...]:
             raise ValueError(f"{split_name} doit contenir title et topic")
         if frame["title"].isna().any() or frame["topic"].isna().any():
             raise ValueError(f"{split_name} contient des titres ou étiquettes manquants")
-        if set(frame["topic"].unique()) != set(CLASSES):
-            raise ValueError(f"{split_name} ne contient pas exactement les classes {CLASSES}")
-    return tuple(frames)
+    classes_path = data_dir / "classes.json"
+    if classes_path.is_file():
+        classes = json.loads(classes_path.read_text(encoding="utf-8"))["classes"]
+    else:
+        classes = sorted(frames[0]["topic"].dropna().astype(str).unique())
+    if len(classes) != 4:
+        raise ValueError(f"Le train doit contenir exactement quatre classes, trouvé : {classes}")
+    for split_name, frame in zip(("train", "validation", "test"), frames):
+        if set(frame["topic"].unique()) != set(classes):
+            raise ValueError(f"{split_name} ne contient pas les mêmes classes que train : {classes}")
+    return (*frames, classes)
 
 
 def cap_training_set(train: pd.DataFrame, max_per_class: int) -> pd.DataFrame:
@@ -113,16 +122,16 @@ def cap_training_set(train: pd.DataFrame, max_per_class: int) -> pd.DataFrame:
     return sampled
 
 
-def score_model(model: Pipeline, frame: pd.DataFrame) -> dict:
+def score_model(model: Pipeline, frame: pd.DataFrame, classes: list[str]) -> dict:
     truth = frame["topic"]
     predicted = model.predict(frame["title"])
     return {
         "accuracy": float(accuracy_score(truth, predicted)),
-        "f1_macro": float(f1_score(truth, predicted, labels=CLASSES, average="macro")),
+        "f1_macro": float(f1_score(truth, predicted, labels=classes, average="macro")),
         "classification_report": classification_report(
             truth,
             predicted,
-            labels=CLASSES,
+            labels=classes,
             output_dict=True,
             zero_division=0,
         ),
@@ -181,7 +190,7 @@ def train_and_evaluate(
     output_dir: Path = OUTPUT_DIR,
     max_per_class: int = TRAIN_CAP_PER_CLASS,
 ) -> dict:
-    train, validation, test = load_experiment_data(data_dir)
+    train, validation, test, classes = load_experiment_data(data_dir)
     train = cap_training_set(train, max_per_class)
     model_dir.mkdir(parents=True, exist_ok=True)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -192,7 +201,7 @@ def train_and_evaluate(
         started = time.perf_counter()
         model.fit(train["title"], train["topic"])
         elapsed = time.perf_counter() - started
-        validation_scores = score_model(model, validation)
+        validation_scores = score_model(model, validation, classes)
         model_results[name] = {
             "training_rows": len(train),
             "training_seconds": round(elapsed, 2),
@@ -208,7 +217,7 @@ def train_and_evaluate(
         key=lambda name: model_results[name]["validation_f1_macro"],
     )
     selected_model = trained[selected_name]
-    test_scores = score_model(selected_model, test)
+    test_scores = score_model(selected_model, test, classes)
     test_predictions = test_scores.pop("predictions")
     model_results[selected_name]["test"] = test_scores
     joblib.dump(selected_model, model_dir / "classifier_pipeline.joblib")
@@ -239,8 +248,8 @@ def train_and_evaluate(
     model_results[selected_name]["test"]["mean_title_length_errors"] = (
         float(errors["title"].str.len().mean()) if len(errors) else 0.0
     )
-    matrix = confusion_matrix(test["topic"], test_predictions, labels=CLASSES)
-    pd.DataFrame(matrix, index=CLASSES, columns=CLASSES).to_csv(
+    matrix = confusion_matrix(test["topic"], test_predictions, labels=classes)
+    pd.DataFrame(matrix, index=classes, columns=classes).to_csv(
         output_dir / "test_confusion_matrix.csv",
         index_label="theme_reel",
     )
@@ -248,17 +257,17 @@ def train_and_evaluate(
     fig, axis = plt.subplots(figsize=(7, 6))
     image = axis.imshow(matrix, cmap="Blues")
     axis.set(
-        xticks=range(len(CLASSES)),
-        yticks=range(len(CLASSES)),
-        xticklabels=CLASSES,
-        yticklabels=CLASSES,
+        xticks=range(len(classes)),
+        yticks=range(len(classes)),
+        xticklabels=classes,
+        yticklabels=classes,
         xlabel="Thème prédit",
         ylabel="Thème réel",
         title=f"Matrice de confusion — {selected_name}",
     )
     plt.setp(axis.get_xticklabels(), rotation=35, ha="right")
-    for row in range(len(CLASSES)):
-        for col in range(len(CLASSES)):
+    for row in range(len(classes)):
+        for col in range(len(classes)):
             axis.text(col, row, str(matrix[row, col]), ha="center", va="center")
     fig.colorbar(image, ax=axis)
     fig.tight_layout()
@@ -296,6 +305,9 @@ def train_and_evaluate(
             "scikit_learn": sklearn.__version__,
         },
         "selection_metric": "validation_f1_macro",
+        "classes": classes,
+        "label2id": {label: index for index, label in enumerate(classes)},
+        "id2label": {str(index): label for index, label in enumerate(classes)},
         "selected_model": selected_name,
         "models": model_results,
     }

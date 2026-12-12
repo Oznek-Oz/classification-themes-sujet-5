@@ -101,20 +101,11 @@ def load_mlsum_fr() -> DatasetDict:
             data_files=parquet_data_files,
         )
         return dataset
-    except Exception as parquet_error:
-        print(
-            f"[Info] Chargement Parquet indisponible ({parquet_error}). "
-            "Tentative via le chargement standard (`trust_remote_code=True`)..."
-        )
-        try:
-            dataset = load_dataset(DATASET_ID, DATASET_CONFIG, trust_remote_code=True)
-            return dataset
-        except Exception as primary_error:
-            raise RuntimeError(
-                "Impossible de charger `reciTAL/mlsum` (`fr`). "
-                f"Erreur Parquet: {parquet_error} | "
-                f"Erreur standard: {primary_error}"
-            ) from primary_error
+    except Exception as error:
+        raise RuntimeError(
+            "Impossible de charger les fichiers Parquet convertis de "
+            f"`{DATASET_ID}` (`{DATASET_CONFIG}`): {error}"
+        ) from error
 
 
 def inspect_splits_and_fields(dataset: DatasetDict) -> dict[str, Any]:

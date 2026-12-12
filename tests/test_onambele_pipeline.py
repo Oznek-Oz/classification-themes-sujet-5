@@ -1,3 +1,4 @@
+import json
 import sys
 import tempfile
 import unittest
@@ -10,6 +11,8 @@ sys.path.insert(0, str(ROOT / "src"))
 import prepare_dataset
 from train_models import cap_training_set
 
+TOPICS = ["culture", "economie", "politique", "sport"]
+
 
 def make_frame(split: str) -> pd.DataFrame:
     return pd.DataFrame(
@@ -21,19 +24,32 @@ def make_frame(split: str) -> pd.DataFrame:
                 "date": "2010-01-01",
                 "url": f"https://example.test/{split}/{topic}/{index}",
             }
-            for topic in prepare_dataset.CLASSES
+            for topic in TOPICS
             for index in range(8)
         ]
     )
 
 
 class OnambelePipelineTests(unittest.TestCase):
+    def test_selects_top_four_topics_using_train_only_counts(self):
+        frame = pd.DataFrame({
+            "topic": ["economie"] * 9
+            + ["societe"] * 8
+            + ["politique"] * 7
+            + ["idees"] * 6
+            + ["culture"] * 2
+            + [None, ""],
+        })
+        classes, counts = prepare_dataset.select_top_topics(frame)
+        self.assertEqual(classes, ["economie", "societe", "politique", "idees"])
+        self.assertEqual(counts["economie"], 9)
+
     def test_cleaning_removes_empty_and_cross_split_duplicate_headlines(self):
         splits = {name: make_frame(name) for name in prepare_dataset.SPLIT_NAMES}
         splits["train"].loc[0, "title"] = "  Headline dupliquée "
         splits["validation"].loc[0, "title"] = "Headline dupliquée"
         splits["train"].loc[1, "title"] = "   "
-        cleaned, report = prepare_dataset.clean_splits(splits)
+        cleaned, report = prepare_dataset.clean_splits(splits, TOPICS)
         self.assertIn("Headline dupliquée", cleaned["train"]["title"].tolist())
         self.assertNotIn("Headline dupliquée", cleaned["validation"]["title"].tolist())
         self.assertEqual(report["duplicate_titles_removed_globally"], 1)
@@ -43,7 +59,7 @@ class OnambelePipelineTests(unittest.TestCase):
         splits = {name: make_frame(name) for name in prepare_dataset.SPLIT_NAMES}
         splits["train"].loc[0, "title"] = "Same headline"
         splits["validation"].loc[8, "title"] = "Same headline"
-        cleaned, report = prepare_dataset.clean_splits(splits)
+        cleaned, report = prepare_dataset.clean_splits(splits, TOPICS)
         self.assertFalse(any(
             frame["title"].str.casefold().eq("same headline").any()
             for frame in cleaned.values()
@@ -54,7 +70,7 @@ class OnambelePipelineTests(unittest.TestCase):
         frame = make_frame("train")
         first = cap_training_set(frame, 3)
         second = cap_training_set(frame, 3)
-        self.assertEqual(first["topic"].value_counts().to_dict(), {topic: 3 for topic in prepare_dataset.CLASSES})
+        self.assertEqual(first["topic"].value_counts().to_dict(), {topic: 3 for topic in TOPICS})
         self.assertTrue(first.equals(second))
 
     def test_prepare_writes_balanced_train_and_report(self):
@@ -79,11 +95,15 @@ class OnambelePipelineTests(unittest.TestCase):
             train = pd.read_parquet(output_dir / "train_clean.parquet")
             self.assertEqual(
                 train["topic"].value_counts().to_dict(),
-                {topic: 8 for topic in prepare_dataset.CLASSES},
+                {topic: 8 for topic in TOPICS},
             )
             self.assertTrue(
                 (metadata_dir / "cleaning_report.json").is_file()
             )
+            mapping = json.loads(
+                (output_dir / "classes.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(mapping["classes"], TOPICS)
             self.assertEqual(report["cleaning"]["duplicate_titles_removed_globally"], 0)
 
 

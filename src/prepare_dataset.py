@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -14,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw" / "mlsum_fr_light"
 PROCESSED = ROOT / "data" / "processed"
 METADATA = ROOT / "data" / "metadata"
-CLASSES = ["culture", "economie", "politique", "sport"]
+CLASS_COUNT = 4
 SEED = 42
 COLUMNS = ["title", "summary", "topic", "date", "url"]
 SPLIT_NAMES = ("train", "validation", "test")
@@ -39,7 +40,22 @@ def load_split(name: str, raw_dir: Path = RAW) -> pd.DataFrame:
     return pd.concat(frames, ignore_index=True)
 
 
-def clean_splits(raw_splits: dict[str, pd.DataFrame]) -> tuple[dict[str, pd.DataFrame], dict]:
+def select_top_topics(train: pd.DataFrame, count: int = CLASS_COUNT) -> tuple[list[str], dict]:
+    topics = train["topic"].fillna("").astype(str).str.strip().str.casefold()
+    topics = topics[topics.ne("") & topics.ne("inconnu")]
+    counts = topics.value_counts()
+    if len(counts) < count:
+        raise ValueError(f"Moins de {count} thèmes valides dans le split train")
+    selected = counts.head(count)
+    return selected.index.tolist(), {
+        str(topic): int(value) for topic, value in selected.items()
+    }
+
+
+def clean_splits(
+    raw_splits: dict[str, pd.DataFrame],
+    classes: list[str],
+) -> tuple[dict[str, pd.DataFrame], dict]:
     """Filter labels, normalize text and remove duplicate/conflicting headlines."""
     filtered: dict[str, pd.DataFrame] = {}
     before_counts = {}
@@ -52,7 +68,7 @@ def clean_splits(raw_splits: dict[str, pd.DataFrame]) -> tuple[dict[str, pd.Data
         )
         frame["summary"] = frame["summary"].map(clean_text)
         frame = frame[
-            frame["topic"].isin(CLASSES) & frame["title"].ne("")
+            frame["topic"].isin(classes) & frame["title"].ne("")
         ].copy()
         frame["_title_key"] = frame["title"].map(title_key)
         frame["_split"] = split_name
@@ -91,9 +107,13 @@ def clean_splits(raw_splits: dict[str, pd.DataFrame]) -> tuple[dict[str, pd.Data
     return cleaned, report
 
 
-def balance_train(train: pd.DataFrame, seed: int = SEED) -> tuple[pd.DataFrame, dict]:
+def balance_train(
+    train: pd.DataFrame,
+    classes: list[str],
+    seed: int = SEED,
+) -> tuple[pd.DataFrame, dict]:
     counts = train["topic"].value_counts()
-    missing = sorted(set(CLASSES) - set(counts.index))
+    missing = sorted(set(classes) - set(counts.index))
     if missing:
         raise ValueError(f"Classes absentes du train : {missing}")
     target = int(counts.min())
@@ -124,11 +144,21 @@ def save_parquet(frame: pd.DataFrame, path: Path) -> None:
 
 def prepare(raw_dir: Path = RAW, output_dir: Path = PROCESSED) -> dict:
     raw_splits = {name: load_split(name, raw_dir) for name in SPLIT_NAMES}
-    cleaned, cleaning_report = clean_splits(raw_splits)
-    balanced_train, balance_report = balance_train(cleaned["train"])
+    classes, top_topic_counts = select_top_topics(raw_splits["train"])
+    cleaned, cleaning_report = clean_splits(raw_splits, classes)
+    balanced_train, balance_report = balance_train(cleaned["train"], classes)
 
     output_dir.mkdir(parents=True, exist_ok=True)
     METADATA.mkdir(parents=True, exist_ok=True)
+    class_mapping = {
+        "classes": classes,
+        "label2id": {label: index for index, label in enumerate(classes)},
+        "id2label": {str(index): label for index, label in enumerate(classes)},
+    }
+    (output_dir / "classes.json").write_text(
+        json.dumps(class_mapping, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
     save_parquet(balanced_train, output_dir / "train_clean.parquet")
     save_parquet(cleaned["validation"], output_dir / "validation_selected.parquet")
     save_parquet(cleaned["test"], output_dir / "test_selected.parquet")
@@ -141,6 +171,7 @@ def prepare(raw_dir: Path = RAW, output_dir: Path = PROCESSED) -> dict:
     )
 
     report = {
+        "acquisition_timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "source": {
             "dataset": "reciTAL/mlsum",
             "configuration": "fr",
@@ -149,7 +180,11 @@ def prepare(raw_dir: Path = RAW, output_dir: Path = PROCESSED) -> dict:
                 "with the original publishers. Do not redistribute corpus text."
             ),
         },
-        "classes": CLASSES,
+        "classes": classes,
+        "label2id": {label: index for index, label in enumerate(classes)},
+        "id2label": {str(index): label for index, label in enumerate(classes)},
+        "seed": SEED,
+        "top_topic_counts_from_raw_train": top_topic_counts,
         "text_field": "title",
         "normalization": (
             "Unicode NFKC and whitespace normalization; case, accents and "
@@ -169,6 +204,7 @@ def prepare(raw_dir: Path = RAW, output_dir: Path = PROCESSED) -> dict:
             }.items()
         },
         "generated_files": [
+            "classes.json",
             "train_clean.parquet",
             "validation_selected.parquet",
             "test_selected.parquet",

@@ -33,7 +33,7 @@ def main() -> None:
 
     print(f"Thème prédit : {label}")
     if confidence is not None:
-        print(f"Confiance du modèle : {confidence:.1%}")
+        print(f"Score de probabilité du modèle : {confidence:.1%}")
 
 
 if __name__ == "__main__":

@@ -45,6 +45,8 @@ courbes du MLP sont dans `outputs/`, ainsi que les erreurs du modèle retenu.
 Le modèle retenu est écrit dans
 `models/classifier_pipeline.joblib`.
 
-Les classes d'expérience sont `culture`, `economie`, `politique` et `sport`.
-Les résultats produits sont locaux ; aucun texte du corpus ni modèle entraîné
-ne doit être publié sans vérification des conditions de la source.
+Les quatre classes d'expérience sont sélectionnées selon leurs effectifs dans
+le split d'entraînement ; leurs noms et comptes sont enregistrés dans le
+rapport de nettoyage. Les résultats produits sont locaux ; aucun texte du
+corpus ni modèle entraîné ne doit être publié sans vérification des conditions
+de la source.
