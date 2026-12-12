@@ -17,7 +17,7 @@ PROCESSED = ROOT / "data" / "processed"
 METADATA = ROOT / "data" / "metadata"
 CLASS_COUNT = 4
 SEED = 42
-COLUMNS = ["title", "summary", "topic", "date", "url"]
+COLUMNS = ["title", "topic"]
 SPLIT_NAMES = ("train", "validation", "test")
 
 
@@ -66,7 +66,6 @@ def clean_splits(
         frame["topic"] = (
             frame["topic"].fillna("").astype(str).str.strip().str.casefold()
         )
-        frame["summary"] = frame["summary"].map(clean_text)
         frame = frame[
             frame["topic"].isin(classes) & frame["title"].ne("")
         ].copy()

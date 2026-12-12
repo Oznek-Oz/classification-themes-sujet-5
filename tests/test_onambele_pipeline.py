@@ -93,6 +93,7 @@ class OnambelePipelineTests(unittest.TestCase):
                 prepare_dataset.METADATA = old_metadata_dir
 
             train = pd.read_parquet(output_dir / "train_clean.parquet")
+            self.assertEqual(train.columns.tolist(), ["title", "topic"])
             self.assertEqual(
                 train["topic"].value_counts().to_dict(),
                 {topic: 8 for topic in TOPICS},

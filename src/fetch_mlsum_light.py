@@ -1,9 +1,8 @@
 """Téléchargement sélectif (colonnaire) de MLSUM (`fr`) avec requêtes HTTP Range résilientes.
 
-Utilise `requests.Session` avec timeouts stricts (`connect=15s`, `read=30s`) et
-reprises automatiques par plage d'octets (`HTTP 206`), afin d'éviter les blocages
-infinis d'`aiohttp` et de ne transférer que les colonnes utiles (`title`, `summary`,
-`topic`, `date`, `url`) sans télécharger la colonne `text` (~900 Mo).
+Utilise `requests.Session` avec timeouts stricts et reprises automatiques par
+plage d'octets (`HTTP 206`). Seuls `title` et `topic` sont transférés, les seuls
+champs nécessaires à la classification des titres.
 """
 
 from __future__ import annotations
@@ -25,7 +24,7 @@ SHARDS = {
     "test": ["test/0000.parquet"],
     "train": ["train/0000.parquet", "train/0001.parquet", "train/0002.parquet"],
 }
-LIGHT_COLUMNS = ["title", "summary", "topic", "date", "url"]
+LIGHT_COLUMNS = ["title", "topic"]
 
 
 class ResilientHttpRangeFile(io.RawIOBase):

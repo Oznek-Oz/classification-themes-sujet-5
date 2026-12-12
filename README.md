@@ -80,11 +80,13 @@ Cette démarche permet d'abord de vérifier les données et d'établir un résul
 
 Le projet s'appuie sur **MLSUM** (*Multilingual Summarization Corpus*), spécifiquement son **sous-ensemble français** disponible sur Hugging Face (`mlsum`, configuration `fr`, dépôt `reciTAL/mlsum`).
 
-Principaux champs exploités :
+Champs exploités :
 
-- `title` : titre de l'article de presse (entrée principale ou combinée avec un court extrait/résumé) ;
-- `summary` / `text` : résumé ou corps de l'article (utilisable pour l'analyse ou une comparaison titre seul vs titre + texte) ;
-- `topic` : étiquette thématique d'origine utilisée pour filtrer les **4 thèmes les plus récurrents**.
+- `title` : titre de presse (entrée du modèle) ;
+- `topic` : étiquette thématique d'origine, utilisée pour retenir les **4 thèmes les plus récurrents**.
+
+Le téléchargeur n'extrait que ces deux colonnes afin de réduire le volume local
+et de ne récupérer aucun corps d'article non utilisé par le modèle.
 
 Le corpus préparé devra être :
 

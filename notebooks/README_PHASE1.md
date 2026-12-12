@@ -24,8 +24,8 @@ python src/prepare_dataset.py
 python src/train_models.py
 ```
 
-Le téléchargeur utilise HTTP Range et n'enregistre que `title`, `summary`,
-`topic`, `date` et `url`. Si l'accès réseau est indisponible, placer les shards
+Le téléchargeur utilise HTTP Range et ne transfère que `title` et `topic`.
+Si l'accès réseau est indisponible, placer les shards
 Parquet dans `data/raw/mlsum_fr_light/` en les nommant
 `train_0000.parquet`, `validation_0000.parquet` et `test_0000.parquet` (plus
 tous les shards supplémentaires du train). Ces fichiers ne doivent pas être
