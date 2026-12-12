@@ -262,6 +262,15 @@ est `notebooks/03_pipeline_complet.ipynb`. Le rapport de synthèse est
 `presentation/rapport_sujet5.pptx` (reproductible avec
 `python presentation/generate_slides.py`).
 
+### Démonstrateur Streamlit
+
+Installez les dépendances avec `python -m pip install -r requirements.txt`.
+Si le modèle local n'existe pas, générez et préparez l'échantillon, puis
+entraînez le classifieur avec les commandes indiquées dans [`demo/README.md`](demo/README.md).
+Lancez ensuite `streamlit run demo/streamlit_app.py`; l'application sera
+disponible par défaut sur `http://localhost:8501`. Le jeu d'exemple est
+synthétique et les scores affichés sont indicatifs, non calibrés.
+
 MLSUM est destiné à la recherche non commerciale et les droits des articles
 restent ceux des éditeurs d'origine. Ne pas publier les fichiers de données ni
 les textes extraits.
