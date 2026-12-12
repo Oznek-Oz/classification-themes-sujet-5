@@ -14,8 +14,17 @@ data/raw/*
 !data/raw/.gitkeep
 data/processed/*
 !data/processed/.gitkeep
+data/metadata/*
+!data/metadata/.gitkeep
+!data/metadata/cleaning_report.json
+!data/metadata/phase1_exploration_summary.json
+!data/metadata/topic_distribution_*.csv
+!data/metadata/figures/
+data/metadata/figures/*
+!data/metadata/figures/*.png
 outputs/
 models/*.pkl
+models/*.joblib
 models/*.h5
 models/*.keras
 models/*.pth

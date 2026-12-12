@@ -1,0 +1,102 @@
+{
+  "acquisition_timestamp_utc": "2026-12-12T16:36:52.923669+00:00",
+  "source": {
+    "dataset": "sujet5_synthetic_french_titles",
+    "synthetic": true,
+    "description": "Généré localement par src/generate_sample_dataset.py",
+    "usage": "Test technique du pipeline uniquement; ne pas présenter comme MLSUM",
+    "warning": "Ces titres artificiels ne sont pas des données journalistiques réelles et ne permettent pas de conclure sur les performances attendues sur MLSUM."
+  },
+  "classes": [
+    "politique",
+    "economie",
+    "culture",
+    "sport"
+  ],
+  "label2id": {
+    "politique": 0,
+    "economie": 1,
+    "culture": 2,
+    "sport": 3
+  },
+  "id2label": {
+    "0": "politique",
+    "1": "economie",
+    "2": "culture",
+    "3": "sport"
+  },
+  "seed": 42,
+  "top_topic_counts_from_raw_train": {
+    "politique": 120,
+    "economie": 120,
+    "culture": 120,
+    "sport": 120
+  },
+  "text_field": "title",
+  "normalization": "Unicode NFKC and whitespace normalization; case, accents and punctuation preserved in text; case-folded title key for deduplication.",
+  "cleaning": {
+    "raw_rows": {
+      "train": 480,
+      "validation": 120,
+      "test": 120
+    },
+    "selected_nonempty_rows": {
+      "train": 480,
+      "validation": 120,
+      "test": 120
+    },
+    "conflicting_title_keys_removed": 0,
+    "ambiguous_rows_isolated": 0,
+    "cleaned_unique_rows": {
+      "train": 480,
+      "validation": 120,
+      "test": 120
+    },
+    "duplicate_titles_removed_globally": 0
+  },
+  "train_balance": {
+    "method": "reproducible majority-class undersampling",
+    "seed": 42,
+    "target_per_class": 120,
+    "before": {
+      "culture": 120,
+      "economie": 120,
+      "politique": 120,
+      "sport": 120
+    },
+    "after": {
+      "culture": 120,
+      "economie": 120,
+      "politique": 120,
+      "sport": 120
+    }
+  },
+  "split_class_counts": {
+    "train": {
+      "culture": 120,
+      "economie": 120,
+      "politique": 120,
+      "sport": 120
+    },
+    "validation": {
+      "culture": 30,
+      "economie": 30,
+      "politique": 30,
+      "sport": 30
+    },
+    "test": {
+      "culture": 30,
+      "economie": 30,
+      "politique": 30,
+      "sport": 30
+    }
+  },
+  "generated_files": [
+    "classes.json",
+    "dataset_source.json",
+    "train_clean.parquet",
+    "validation_selected.parquet",
+    "test_selected.parquet",
+    "corpus_cleaned.parquet"
+  ]
+}

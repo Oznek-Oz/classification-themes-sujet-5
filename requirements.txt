@@ -1,22 +1,2 @@
-# Dépendances Python — Sujet 5 (Classification de thèmes)
-# Manipulation de données et chargement MLSUM
-numpy>=1.26.0
-pandas>=2.1.0
-datasets>=2.18.0
-
-# Modélisation classique (baseline) et métriques
-scikit-learn>=1.4.0
-
-# Deep Learning & embeddings (choisir/utiliser selon le modèle retenu)
-torch>=2.2.0
-transformers>=4.38.0
-sentence-transformers>=2.5.0
-
-# Visualisation
-matplotlib>=3.8.0
-seaborn>=0.13.0
-
-# Notebook & démonstrateur
-jupyter>=1.0.0
-ipykernel>=6.29.0
-gradio>=4.20.0
+-r requirements_phase1.txt
+python-pptx>=1.0.2

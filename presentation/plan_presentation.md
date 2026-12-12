@@ -1,12 +1,14 @@
 # Plan de présentation orale — Sujet 5 (8 à 10 minutes)
 
-**Objectif :** 8 à 10 diapositives maximum, rythme ~1 min par diapositive.
+**Livrable :** `presentation/rapport_sujet5.pptx`, 10 diapositives (8 à 10 minutes). Génération reproductible après exécution du pipeline : `python presentation/generate_slides.py`.
 
-1. **Titre & Équipe (0:30)** — Sujet 5 : Classification de thèmes dans des titres et articles de presse ; membres et rôles (`Tchikaya`, `Nouhou`, `Onambele`).
-2. **Problématique & Objectifs (1:00)** — Classer automatiquement un titre court en français ; prototype pédagogique.
-3. **Jeu de données : MLSUM `fr` (1:30)** — Présentation de `reciTAL/mlsum` (`fr`), choix des **4 thèmes les plus récurrents**, nettoyage, déduplication et répartition `train`/`val`/`test`.
-4. **Approches comparées (1:30)** — Baseline TF-IDF vs modèle Deep Learning (architecture et choix techniques).
-5. **Résultats quantitatifs (1:30)** — Tableau comparatif (Accuracy, F1 par classe, temps d'entraînement) et courbes d'apprentissage.
-6. **Matrice de confusion & Exemples (1:30)** — Visualisation des confusions et 2–3 exemples concrets (succès + erreurs).
-7. **Démonstrateur en direct (1:00)** — Test rapide sur un titre saisi en direct (ou capture de sauvegarde si hors ligne).
-8. **Limites, biais & utilisation responsable (1:00)** — Biais de MLSUM `fr`, titres ambigus, licence non commerciale, conclusion.
+1. **Titre & équipe** — Sujet 5 et rôles de Tchikaya, Nouhou et Onambele.
+2. **Problème** — Classification d'un titre court en français; objectif pédagogique.
+3. **Données** — Cible MLSUM `fr`; échantillon synthétique exécuté et avertissement de provenance.
+4. **Préparation** — Nettoyage, déduplication, équilibre et séparation des trois splits.
+5. **Méthodes** — Régression logistique TF-IDF et MLP TF-IDF.
+6. **Résultats** — Métriques de validation/test et temps; scores synthétiques sans portée réelle.
+7. **Confusions et erreurs** — Matrice de confusion et prudence sur le test synthétique.
+8. **Prototype** — Commande CLI et sortie de démonstration.
+9. **Biais et limites** — Titres ambigus, proxys linguistiques, effet des sources et limites d'évaluation.
+10. **Usage responsable & suite** — Licence, revue humaine, acquisition MLSUM autorisée et références.

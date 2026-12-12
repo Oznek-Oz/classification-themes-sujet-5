@@ -1,73 +1,73 @@
-# Rapport — Classification automatique de thèmes dans des titres et articles de presse (Sujet 5)
+# Rapport final — Classification de thèmes dans des titres de presse
 
-**Équipe :** Tchikaya (`Oznek-Oz`), Nouhou (`Mairamoualhn`), Onambele (`willyli65106-ai`)  
-**Encadrement :** Dr Touza Isaac — ENSPM (Data Science & Arts et Humanités Numériques, Niveau 5, 2026-2027)  
-**Format cible :** 8 à 12 pages
+**Sujet 5 · ENSPM · Data Science et Arts et Humanités Numériques, niveau 5 · 2026–2027**
+**Équipe :** Tchikaya (coordination et intégration), Nouhou (données et évaluation), Onambele (modélisation et démonstrateur)
+**Statut expérimental :** validation technique avec un corpus synthétique; résultats MLSUM réels non disponibles dans cet environnement.
 
----
+## 1. Problème et objectifs
 
-## 1. Introduction et problématique
+La veille médiatique nécessite de retrouver rapidement les articles pertinents dans des volumes importants. Ce projet étudie l'attribution automatique d'un thème à partir d'un titre de presse en français. Le prototype vise à classer un titre parmi quatre catégories; il constitue un outil pédagogique et non un système éditorial autonome.
 
-- Contexte de la veille médiatique et de l'organisation automatique d'articles de presse.
-- **Problématique :** Comment attribuer automatiquement un thème pertinent à partir d'un titre ou d'un court texte de presse en français ?
-- Portée du prototype : outil pédagogique, sans vocation de publication automatisée ou de modération éditoriale.
+Les objectifs sont de documenter une source autorisée, préparer des données sans fuite entre entraînement, validation et test, vérifier l'équilibre des classes, comparer une référence classique à un modèle neuronal léger, analyser les erreurs et livrer un démonstrateur reproductible.
 
-## 2. Objectifs du projet
+## 2. Données et provenance
 
-1. Retenir les **4 thèmes les plus récurrents** et clairement distincts du sous-ensemble français de MLSUM.
-2. Constituer un corpus nettoyé, dédupliqué, équilibré et documenté.
-3. Établir un modèle de référence simple (TF-IDF + classificateur linéaire).
-4. Développer et entraîner une approche Deep Learning adaptée au texte en français.
-5. Comparer les deux approches à l'aide de métriques cohérentes et analyser les erreurs.
-6. Fournir un démonstrateur interactif capable de classer un titre saisi par l'utilisateur.
+La source visée est MLSUM français (`reciTAL/mlsum`, configuration `fr`). Le corpus est soumis à des conditions de recherche non commerciale; les droits des articles sous-jacents restent à leurs éditeurs. Le pipeline ne conserve que `title` et `topic`. L'acquisition du corpus réel n'a pas été possible pendant cette exécution, car l'environnement ne résolvait pas le domaine de téléchargement.
 
-## 3. Jeu de données : MLSUM (`fr`)
+Pour exécuter et valider le code, `src/generate_sample_dataset.py` crée localement 720 titres artificiels, quatre classes (`culture`, `economie`, `politique`, `sport`) et un manifeste de provenance synthétique. Effectifs : 480 train (120 par thème), 120 validation (30 par thème) et 120 test (30 par thème). Les titres sont uniques entre splits. Ce jeu est destiné exclusivement au test technique; il ne représente ni MLSUM ni la diversité des titres journalistiques.
 
-- **Source :** MLSUM (*Multilingual Summarization Corpus*, EMNLP 2020), sous-ensemble français (`reciTAL/mlsum`, configuration `fr` sur Hugging Face).
-- **Champs exploités :** `title`, `topic` (et comparaison éventuelle avec `summary`/`text`).
-- **Sélection des 4 thèmes :** *(à compléter avec le tableau des fréquences issues de l'exploration par Nouhou)*.
-- **Préparation et nettoyage :** suppression des valeurs manquantes, déduplication inter-splits, rééquilibrage et tailles finales de `train`, `validation` et `test`. *(À compléter avec les chiffres exacts).*
+| Split | Total | Par classe |
+|---|---:|---:|
+| Entraînement | 480 | 120 |
+| Validation | 120 | 30 |
+| Test | 120 | 30 |
 
-## 4. Méthodologie et approches de modélisation
+## 3. Préparation et contrôle qualité
 
-### 4.1 Modèle de référence (Baseline)
-- Représentation TF-IDF (n-grammes, filtrage de fréquence) + classificateur simple.
-- Justification : vérifier la séparabilité des 4 thèmes et fixer un seuil de comparaison fiable.
+Les classes sont sélectionnées depuis les fréquences du train. Le traitement normalise Unicode et espaces, écarte les titres et labels manquants, retire les titres vides, détecte les doublons normalisés à travers les splits et isole les titres associés à des labels contradictoires. Le train est équilibré par sous-échantillonnage reproductible (graine 42); validation et test ne sont pas rééquilibrés. Les rapports de préparation enregistrent la source, les classes, les effectifs et les opérations réalisées.
 
-### 4.2 Approche Deep Learning
-- *(À compléter avec l'architecture retenue par Onambele : embeddings / modèle pré-entraîné multilingue ou français, hyperparamètres, fonction de perte, optimiseur, matériel utilisé).*
+Pour MLSUM réel, le protocole doit être répété sur les trois splits officiels sans les mélanger; il faut consigner les fréquences intégrales et vérifier que les quatre thèmes choisis sont suffisamment distincts et documentés. Les effectifs synthétiques ci-dessus ne valident pas la composition réelle de MLSUM.
 
-## 5. Protocole d'évaluation et résultats
+## 4. Méthodes
 
-### 5.1 Métriques retenues
-- Exactitude globale (*Accuracy*).
-- Précision, rappel et score F1 par thème (et moyennes macro/pondérée).
-- Matrice de confusion.
-- Courbes d'apprentissage (perte et exactitude en entraînement et validation).
-- Temps d'entraînement et taille des ensembles.
+La représentation textuelle est TF-IDF avec unigrammes et bigrammes, accentuation normalisée et vocabulaire limité. Deux classificateurs sont comparés :
 
-### 5.2 Tableau comparatif des résultats
-*(À compléter après exécution des expériences : Baseline vs Deep Learning).*
+1. **Référence :** régression logistique pondérée par classe.
+2. **Modèle neuronal léger :** perceptron multicouche (MLP) sur les vecteurs TF-IDF, deux couches cachées de 128 et 64 unités, entraînement avec early stopping.
 
-### 5.3 Analyse qualitative des prédictions
-*(Exemples concrets de titres bien classés et mal classés).*
+Les paramètres sont fixés et les graines sont reproductibles. Les modèles sont sélectionnés selon le F1 macro de validation; seul le meilleur est évalué sur le test. Le MLP est un modèle neuronal sur caractéristiques TF-IDF, pas un modèle de langage pré-entraîné ni une compréhension sémantique contextuelle.
 
-## 6. Analyse des erreurs, limites, biais et utilisation responsable
+## 5. Résultats observés
 
-- **Confusions fréquentes :** chevauchement sémantique entre certaines rubriques journalistiques (ex. titres courts ou métaphoriques).
-- **Limites liées aux données :** biais éditoriaux du journal source dans MLSUM `fr`, évolution temporelle du vocabulaire, restriction à 4 thèmes.
-- **Utilisation responsable :** transparence sur le taux d'erreur, usage non commercial conforme à la licence MLSUM, absence de décision automatisée critique.
+Sur l'échantillon synthétique, les deux approches ont obtenu 100 % d'accuracy et de F1 macro sur validation. La régression logistique a été sélectionnée (égalité départagée dans l'ordre des modèles) et a obtenu 100 % sur le test synthétique, soit 120 titres correctement classés sur 120. Aucun échec n'a été observé. Les temps d'entraînement et les métriques détaillés sont dans `outputs/evaluation_results.json`; les tableaux et graphiques sont produits par le pipeline.
 
-## 7. Démonstrateur et reproductibilité
+**Interprétation :** ces scores parfaits résultent de formulations artificielles et de classes très séparables. Ils vérifient que le chargement, l'entraînement, l'évaluation et le prototype fonctionnent; ils ne mesurent pas la performance attendue sur de vrais titres. Aucun classement comparatif académique ne doit être tiré de cet échantillon.
 
-- Présentation du démonstrateur (`demo/`).
-- Rappel des conditions de reproductibilité (`requirements.txt`, `notebooks/00_pipeline_principal.ipynb`, graine `SEED=42`).
+## 6. Erreurs, biais et limites
 
-## 8. Conclusion et perspectives
+L'analyse automatique rapporte les métriques par classe, la matrice de confusion, les taux selon la longueur du titre, la présence de chiffres ou de ponctuation, et une heuristique de capitalisation pouvant signaler des noms propres. Ces variables sont des proxys fragiles, pas des attributs démographiques. L'absence d'erreurs sur 120 titres synthétiques rend les taux conditionnels non informatifs; elle ne prouve ni équité ni robustesse.
 
-- Synthèse des apports et pistes d'amélioration (intégration du résumé `summary`, fine-tuning complet, extension à davantage de thèmes).
+Sur des données réelles, les erreurs possibles comprennent les titres courts ou métaphoriques, les sujets transversaux (politique/économie, culture/société), l'ironie, les entités nommées, les régionalismes et l'évolution du vocabulaire. Les sources de presse peuvent sous-représenter certains territoires, groupes ou points de vue; les étiquettes éditoriales ne sont pas toujours objectives. La déduplication, l'équilibre artificiel du train et une seule source temporelle peuvent aussi modifier la représentativité.
 
-## 9. Références
+Avant toute conclusion, il faut exécuter l'audit sur un jeu MLSUM autorisé et représentatif, étudier les erreurs réelles par thème, période et caractéristiques linguistiques, vérifier les écarts de couverture, faire relire les cas ambigus et documenter les limites des étiquettes. Si une strate manque d'exemples, son évaluation doit être déclarée insuffisante plutôt que conclue favorablement.
 
-1. Scialom, T., Dray, P.-A., Lamprier, S., Piwowarski, B., & Staiano, J. (2020). *MLSUM: The Multilingual Summarization Corpus*. Proceedings of EMNLP 2020, 8051–8067. https://aclanthology.org/2020.emnlp-main.647/ (arXiv:2004.14900). Licence : recherche non commerciale uniquement. Consulté le 11 décembre 2026.
-2. reciTAL. *MLSUM dataset (`mlsum`, config `fr`)*. Hugging Face Datasets. https://huggingface.co/datasets/reciTAL/mlsum. Licence : autre / restreinte (recherche non commerciale uniquement). Consulté le 11 décembre 2026.
+## 7. Prototype et utilisation responsable
+
+Après préparation et entraînement, le démonstrateur s'exécute avec :
+
+```bash
+python demo/classifier.py "Le club remporte le championnat"
+```
+
+Il prédit un thème et, si disponible, affiche un score de sortie du modèle qui n'est pas nécessairement calibré. Un humain doit vérifier les résultats. Ne pas utiliser ce prototype seul pour publier, modérer, recommander ou prendre une décision affectant une personne. Respecter les restrictions non commerciales de MLSUM, ne pas redistribuer les textes, et maintenir la provenance avec chaque résultat.
+
+## 8. Reproductibilité et travaux futurs
+
+Le notebook `notebooks/03_pipeline_complet.ipynb` exécute l'exploration, la préparation, la comparaison, l'évaluation, les diagnostics et une prédiction de démonstration. Les scripts sont dans `src/`; les tests unitaires vérifient notamment le nettoyage, la séparation, l'équilibre et la provenance. Les données brutes, modèles et sorties contenant des textes restent exclus du dépôt.
+
+La prochaine étape scientifique consiste à exécuter le pipeline sur MLSUM français téléchargé dans un cadre autorisé, puis à réviser ce rapport et les diapositives avec des métriques réelles, des exemples d'erreurs réelles expurgés si nécessaire, les effectifs exacts, la date d'acquisition et les écarts entre sources ou périodes.
+
+## Références
+
+1. Scialom, T. et al. (2020). *MLSUM: The Multilingual Summarization Corpus*. EMNLP 2020, 8051–8067. https://aclanthology.org/2020.emnlp-main.647/
+2. reciTAL. *MLSUM dataset*, configuration `fr`. https://huggingface.co/datasets/reciTAL/mlsum. Accès et usage soumis aux conditions du corpus; recherche non commerciale uniquement.

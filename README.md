@@ -6,7 +6,10 @@ Ce dépôt contient le travail de notre équipe pour le **Sujet 5** du TPE prati
 
 **Objectif :** créer un programme capable d'attribuer automatiquement un thème à un titre de presse ou à un court article en français.
 
-Le corpus retenu est le sous-ensemble français du jeu de données **MLSUM** (Hugging Face : `mlsum`, configuration `fr`). Parmi les rubriques (`topic`) disponibles dans ce sous-ensemble, **nous retenons uniquement les 4 thèmes les plus récurrents** afin de disposer de classes bien représentées, clairement distinctes et équilibrées (à confirmer et figer après l'analyse exploratoire des fréquences sur le split d'entraînement).
+Le corpus retenu est le sous-ensemble français de **MLSUM** (`reciTAL/mlsum`,
+configuration `fr`). Les quatre classes expérimentales sont déterminées par
+leurs fréquences sur le split d'entraînement, puis vérifiées pour leur
+cohérence sémantique avant l'évaluation finale.
 
 Le modèle étudiera le texte, apprendra des exemples déjà classés, puis prédira le thème d'un nouveau texte. Il s'agit d'un prototype pédagogique, pas d'un outil de classement professionnel ou d'un système de publication automatisée.
 
@@ -77,11 +80,13 @@ Cette démarche permet d'abord de vérifier les données et d'établir un résul
 
 Le projet s'appuie sur **MLSUM** (*Multilingual Summarization Corpus*), spécifiquement son **sous-ensemble français** disponible sur Hugging Face (`mlsum`, configuration `fr`, dépôt `reciTAL/mlsum`).
 
-Principaux champs exploités :
+Champs exploités :
 
-- `title` : titre de l'article de presse (entrée principale ou combinée avec un court extrait/résumé) ;
-- `summary` / `text` : résumé ou corps de l'article (utilisable pour l'analyse ou une comparaison titre seul vs titre + texte) ;
-- `topic` : étiquette thématique d'origine utilisée pour filtrer les **4 thèmes les plus récurrents**.
+- `title` : titre de presse (entrée du modèle) ;
+- `topic` : étiquette thématique d'origine, utilisée pour retenir les **4 thèmes les plus récurrents**.
+
+Le téléchargeur n'extrait que ces deux colonnes afin de réduire le volume local
+et de ne récupérer aucun corps d'article non utilisé par le modèle.
 
 Le corpus préparé devra être :
 
@@ -165,6 +170,11 @@ Cette structure pourra être complétée au cours du projet.
 ```bash
 git clone https://github.com/Oznek-Oz/classification-themes-sujet-5.git
 cd classification-themes-sujet-5
+python -m venv .venv
+# Windows : .venv\Scripts\activate
+# macOS/Linux :
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
 Pour travailler sur une branche :
@@ -214,3 +224,43 @@ Format suivi pour chaque source : titre, auteur(s) ou organisme, date, URL, lice
 - Filières : Data Science et Arts et Humanités Numériques
 - Niveau : 5
 - Année académique : 2026-2027
+
+## Parcours Onambele — préparation, modèles et démonstrateur
+
+Depuis la racine du dépôt, après installation des dépendances :
+
+```bash
+python src/fetch_mlsum_light.py
+python src/explore_mlsum.py
+python src/prepare_dataset.py
+python src/train_models.py
+python demo/classifier.py "Le club remporte le championnat"
+```
+
+Pour vérifier le flux sans téléchargement, un jeu **synthétique** (720 titres,
+quatre classes équilibrées et splits distincts) peut être créé avec
+`python src/generate_sample_dataset.py`. Il est écrit dans
+`data/raw/mlsum_fr_light/` et marqué comme synthétique dans son manifeste.
+Il sert uniquement à valider le code : ses scores ne sont pas des résultats
+académiques MLSUM.
+
+Le téléchargeur ne conserve que les champs légers nécessaires, les scripts
+reçoivent les trois splits officiels et nettoient les titres vides, doublons
+inter-splits et étiquettes contradictoires. Le jeu d'entraînement est équilibré
+par sous-échantillonnage reproductible (`seed=42`) ; validation et test gardent
+leurs distributions naturelles, rapportées séparément.
+
+`src/train_models.py` compare régression logistique TF-IDF et MLP TF-IDF,
+sélectionne par F1 macro de validation, puis mesure le modèle retenu une seule
+fois sur test. Les métriques, prédictions, courbes et matrice de confusion sont
+écrites localement dans `outputs/`; le pipeline déployable est dans `models/`.
+Le notebook associé est `notebooks/02_modelisation_evaluation.ipynb`.
+Le notebook exécutable de bout en bout, y compris les diagnostics d'erreurs,
+est `notebooks/03_pipeline_complet.ipynb`. Le rapport de synthèse est
+`report/rapport_sujet5.md` et la présentation 10 diapositives est
+`presentation/rapport_sujet5.pptx` (reproductible avec
+`python presentation/generate_slides.py`).
+
+MLSUM est destiné à la recherche non commerciale et les droits des articles
+restent ceux des éditeurs d'origine. Ne pas publier les fichiers de données ni
+les textes extraits.
