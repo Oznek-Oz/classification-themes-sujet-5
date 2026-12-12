@@ -30,4 +30,4 @@
 3. Aucune donnée privée, secret ou fichier temporaire volumineux versionné.
 4. Résultats cohérents avec les 4 thèmes retenus sur MLSUM `fr`.
 
-> **Limite de validation des livrables :** le réseau ne permettait pas d'acquérir MLSUM réel. Les tâches ont donc été exécutées sur un jeu synthétique de 720 titres, signalé dans tous les manifests et rapports. Les livrables ne présentent pas les métriques synthétiques comme des résultats MLSUM; l'évaluation académique reste à refaire avec des données MLSUM autorisées.
+> **Limite de validation des livrables :** le réseau ne permettait pas d'acquérir MLSUM réel. Les tâches ont donc été exécutées sur un jeu synthétique de 7 000 titres (5 000 train, 1 000 validation, 1 000 test), signalé dans tous les manifests et rapports. Les livrables ne présentent pas les métriques synthétiques comme des résultats MLSUM; l'évaluation académique reste à refaire avec des données MLSUM autorisées.

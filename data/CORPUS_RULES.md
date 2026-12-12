@@ -7,7 +7,7 @@
 - **Usage :** strictement pédagogique et académique (recherche non commerciale uniquement).
 
 Un jeu de titres synthétiques peut être généré pour tester l'exécution du
-pipeline (`python src/generate_sample_dataset.py`). Il est explicitement marqué
+pipeline (`python -m src.generate_sample_dataset`). Il est explicitement marqué
 comme synthétique, ne remplace pas MLSUM et ne doit pas servir à rapporter les
 performances du projet.
 

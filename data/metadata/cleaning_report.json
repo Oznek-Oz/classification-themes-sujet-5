@@ -1,5 +1,5 @@
 {
-  "acquisition_timestamp_utc": "2026-12-12T16:36:52.923669+00:00",
+  "acquisition_timestamp_utc": "2026-12-12T16:49:42.083781+00:00",
   "source": {
     "dataset": "sujet5_synthetic_french_titles",
     "synthetic": true,
@@ -8,87 +8,87 @@
     "warning": "Ces titres artificiels ne sont pas des données journalistiques réelles et ne permettent pas de conclure sur les performances attendues sur MLSUM."
   },
   "classes": [
-    "politique",
-    "economie",
     "culture",
-    "sport"
+    "economie",
+    "sport",
+    "politique"
   ],
   "label2id": {
-    "politique": 0,
+    "culture": 0,
     "economie": 1,
-    "culture": 2,
-    "sport": 3
+    "sport": 2,
+    "politique": 3
   },
   "id2label": {
-    "0": "politique",
+    "0": "culture",
     "1": "economie",
-    "2": "culture",
-    "3": "sport"
+    "2": "sport",
+    "3": "politique"
   },
   "seed": 42,
   "top_topic_counts_from_raw_train": {
-    "politique": 120,
-    "economie": 120,
-    "culture": 120,
-    "sport": 120
+    "culture": 1250,
+    "economie": 1250,
+    "sport": 1250,
+    "politique": 1250
   },
   "text_field": "title",
   "normalization": "Unicode NFKC and whitespace normalization; case, accents and punctuation preserved in text; case-folded title key for deduplication.",
   "cleaning": {
     "raw_rows": {
-      "train": 480,
-      "validation": 120,
-      "test": 120
+      "train": 5000,
+      "validation": 1000,
+      "test": 1000
     },
     "selected_nonempty_rows": {
-      "train": 480,
-      "validation": 120,
-      "test": 120
+      "train": 5000,
+      "validation": 1000,
+      "test": 1000
     },
     "conflicting_title_keys_removed": 0,
     "ambiguous_rows_isolated": 0,
     "cleaned_unique_rows": {
-      "train": 480,
-      "validation": 120,
-      "test": 120
+      "train": 5000,
+      "validation": 1000,
+      "test": 1000
     },
     "duplicate_titles_removed_globally": 0
   },
   "train_balance": {
     "method": "reproducible majority-class undersampling",
     "seed": 42,
-    "target_per_class": 120,
+    "target_per_class": 1250,
     "before": {
-      "culture": 120,
-      "economie": 120,
-      "politique": 120,
-      "sport": 120
+      "culture": 1250,
+      "economie": 1250,
+      "politique": 1250,
+      "sport": 1250
     },
     "after": {
-      "culture": 120,
-      "economie": 120,
-      "politique": 120,
-      "sport": 120
+      "culture": 1250,
+      "economie": 1250,
+      "politique": 1250,
+      "sport": 1250
     }
   },
   "split_class_counts": {
     "train": {
-      "culture": 120,
-      "economie": 120,
-      "politique": 120,
-      "sport": 120
+      "culture": 1250,
+      "economie": 1250,
+      "politique": 1250,
+      "sport": 1250
     },
     "validation": {
-      "culture": 30,
-      "economie": 30,
-      "politique": 30,
-      "sport": 30
+      "culture": 250,
+      "economie": 250,
+      "politique": 250,
+      "sport": 250
     },
     "test": {
-      "culture": 30,
-      "economie": 30,
-      "politique": 30,
-      "sport": 30
+      "culture": 250,
+      "economie": 250,
+      "politique": 250,
+      "sport": 250
     }
   },
   "generated_files": [

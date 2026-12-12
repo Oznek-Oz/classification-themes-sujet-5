@@ -237,9 +237,10 @@ python src/train_models.py
 python demo/classifier.py "Le club remporte le championnat"
 ```
 
-Pour vérifier le flux sans téléchargement, un jeu **synthétique** (720 titres,
-quatre classes équilibrées et splits distincts) peut être créé avec
-`python src/generate_sample_dataset.py`. Il est écrit dans
+Pour vérifier le flux sans téléchargement, un jeu **synthétique** (7 000 titres,
+quatre classes équilibrées : 5 000 train, 1 000 validation et 1 000 test)
+peut être créé avec
+`python -m src.generate_sample_dataset`. Il est écrit dans
 `data/raw/mlsum_fr_light/` et marqué comme synthétique dans son manifeste.
 Il sert uniquement à valider le code : ses scores ne sont pas des résultats
 académiques MLSUM.

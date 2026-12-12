@@ -14,13 +14,13 @@ Les objectifs sont de documenter une source autorisée, préparer des données s
 
 La source visée est MLSUM français (`reciTAL/mlsum`, configuration `fr`). Le corpus est soumis à des conditions de recherche non commerciale; les droits des articles sous-jacents restent à leurs éditeurs. Le pipeline ne conserve que `title` et `topic`. L'acquisition du corpus réel n'a pas été possible pendant cette exécution, car l'environnement ne résolvait pas le domaine de téléchargement.
 
-Pour exécuter et valider le code, `src/generate_sample_dataset.py` crée localement 720 titres artificiels, quatre classes (`culture`, `economie`, `politique`, `sport`) et un manifeste de provenance synthétique. Effectifs : 480 train (120 par thème), 120 validation (30 par thème) et 120 test (30 par thème). Les titres sont uniques entre splits. Ce jeu est destiné exclusivement au test technique; il ne représente ni MLSUM ni la diversité des titres journalistiques.
+Pour exécuter et valider le code, `src/generate_sample_dataset.py` crée localement 7 000 titres artificiels, quatre classes (`culture`, `economie`, `politique`, `sport`) et un manifeste de provenance synthétique. Les formulations des trois splits sont distinctes et les titres exacts ne se recouvrent pas; toutefois, des thèmes et combinaisons de base similaires se retrouvent dans les trois splits. Ils ne constituent donc pas des échantillons indépendants de la langue réelle. Ce jeu est destiné exclusivement au test technique; il ne représente ni MLSUM ni la diversité des titres journalistiques.
 
 | Split | Total | Par classe |
 |---|---:|---:|
-| Entraînement | 480 | 120 |
-| Validation | 120 | 30 |
-| Test | 120 | 30 |
+| Entraînement | 5 000 | 1 250 |
+| Validation | 1 000 | 250 |
+| Test | 1 000 | 250 |
 
 ## 3. Préparation et contrôle qualité
 
@@ -39,13 +39,13 @@ Les paramètres sont fixés et les graines sont reproductibles. Les modèles son
 
 ## 5. Résultats observés
 
-Sur l'échantillon synthétique, les deux approches ont obtenu 100 % d'accuracy et de F1 macro sur validation. La régression logistique a été sélectionnée (égalité départagée dans l'ordre des modèles) et a obtenu 100 % sur le test synthétique, soit 120 titres correctement classés sur 120. Aucun échec n'a été observé. Les temps d'entraînement et les métriques détaillés sont dans `outputs/evaluation_results.json`; les tableaux et graphiques sont produits par le pipeline.
+Sur le jeu synthétique, les deux modèles ont obtenu 100 % d'accuracy et de F1 macro sur validation. La régression logistique TF-IDF a été retenue (égalité départagée dans l'ordre des modèles) et a obtenu 100 % sur le test synthétique : 1 000 titres correctement classés sur 1 000. Le temps d'entraînement observé est d'environ 0,13 s pour la régression logistique et 0,44 s pour le MLP. Les métriques détaillées sont conservées dans `outputs/evaluation_results.json`; les tableaux et graphiques sont produits par le pipeline.
 
-**Interprétation :** ces scores parfaits résultent de formulations artificielles et de classes très séparables. Ils vérifient que le chargement, l'entraînement, l'évaluation et le prototype fonctionnent; ils ne mesurent pas la performance attendue sur de vrais titres. Aucun classement comparatif académique ne doit être tiré de cet échantillon.
+**Interprétation :** ces scores parfaits résultent de formulations artificielles, de classes lexicalement séparables et de concepts de base réutilisés sous des formes différentes entre les splits. Ils vérifient que le chargement, l'entraînement, l'évaluation et le prototype fonctionnent; ils ne mesurent pas la performance attendue sur de vrais titres. Aucun classement comparatif académique ni conclusion de généralisation ne doit être tiré de cet échantillon.
 
 ## 6. Erreurs, biais et limites
 
-L'analyse automatique rapporte les métriques par classe, la matrice de confusion, les taux selon la longueur du titre, la présence de chiffres ou de ponctuation, et une heuristique de capitalisation pouvant signaler des noms propres. Ces variables sont des proxys fragiles, pas des attributs démographiques. L'absence d'erreurs sur 120 titres synthétiques rend les taux conditionnels non informatifs; elle ne prouve ni équité ni robustesse.
+L'analyse automatique rapporte les métriques par classe, la matrice de confusion, les taux selon la longueur du titre, la présence de chiffres ou de ponctuation, et une heuristique de capitalisation pouvant signaler des noms propres. Ces variables sont des proxys fragiles, pas des attributs démographiques. L'absence d'erreurs sur 1 000 titres synthétiques rend les taux conditionnels non informatifs; elle ne prouve ni équité ni robustesse.
 
 Sur des données réelles, les erreurs possibles comprennent les titres courts ou métaphoriques, les sujets transversaux (politique/économie, culture/société), l'ironie, les entités nommées, les régionalismes et l'évolution du vocabulaire. Les sources de presse peuvent sous-représenter certains territoires, groupes ou points de vue; les étiquettes éditoriales ne sont pas toujours objectives. La déduplication, l'équilibre artificiel du train et une seule source temporelle peuvent aussi modifier la représentativité.
 

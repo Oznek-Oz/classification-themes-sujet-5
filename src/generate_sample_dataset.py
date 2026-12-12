@@ -1,4 +1,4 @@
-"""Generate a small, clearly synthetic French title dataset for pipeline tests."""
+"""Generate a synthetic French title dataset for pipeline tests."""
 
 from __future__ import annotations
 
@@ -14,6 +14,25 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_DIR = ROOT / "data" / "raw" / "mlsum_fr_light"
 SEED = 42
+TITLE_TEMPLATES = (
+    "{title}",
+    "Dans la région, {lower_title}",
+    "À la une : {lower_title}",
+    "{title} : ce qu'il faut retenir",
+    "{title}, un point d'actualité",
+    "Pourquoi {lower_title} ?",
+    "Les enjeux autour de {lower_title}",
+    "Ce que l'on sait : {lower_title}",
+    "Le point sur {lower_title}",
+    "Un dossier à suivre : {lower_title}",
+    "Les acteurs concernés évoquent {lower_title}",
+    "Retour sur {lower_title}",
+)
+TEMPLATES_BY_SPLIT = {
+    "train": TITLE_TEMPLATES[:6],
+    "validation": TITLE_TEMPLATES[6:9],
+    "test": TITLE_TEMPLATES[9:],
+}
 
 
 def build_candidates() -> dict[str, list[str]]:
@@ -126,19 +145,44 @@ def build_candidates() -> dict[str, list[str]]:
     }
 
 
+def build_split_titles(
+    base_titles: list[str],
+    split: str,
+    count: int,
+    randomizer: random.Random,
+) -> list[str]:
+    """Create unique titles using disjoint templates for each data split."""
+    templates = TEMPLATES_BY_SPLIT[split]
+    titles = []
+    for base_title in base_titles:
+        lower_title = base_title[:1].lower() + base_title[1:]
+        titles.extend(
+            template.format(title=base_title, lower_title=lower_title)
+            for template in templates
+        )
+    if len(set(titles)) != len(titles):
+        raise ValueError(f"Les variantes synthétiques de {split} ne sont pas uniques")
+    if len(titles) < count:
+        raise ValueError(
+            f"Pas assez de titres synthétiques pour {split}: "
+            f"{len(titles)} disponibles, {count} requis"
+        )
+    randomizer.shuffle(titles)
+    return titles[:count]
+
+
 def generate(
     output_dir: Path = OUTPUT_DIR,
-    train_per_class: int = 120,
-    validation_per_class: int = 30,
-    test_per_class: int = 30,
+    train_per_class: int = 1250,
+    validation_per_class: int = 250,
+    test_per_class: int = 250,
     seed: int = SEED,
 ) -> dict:
     if min(train_per_class, validation_per_class, test_per_class) < 1:
         raise ValueError("Chaque split doit contenir au moins un exemple par classe")
 
-    needed = train_per_class + validation_per_class + test_per_class
     randomizer = random.Random(seed)
-    candidates = build_candidates()
+    base_candidates = build_candidates()
     output_dir.mkdir(parents=True, exist_ok=True)
     split_names = ("train", "validation", "test")
     expected_files = {f"{split}_0000.parquet" for split in split_names}
@@ -163,32 +207,41 @@ def generate(
                 "choisissez un autre --output-dir."
             )
 
-    split_frames = {}
-    for topic, titles in candidates.items():
-        if len(titles) < needed:
-            raise ValueError(
-                f"Pas assez de titres synthétiques pour {topic}: "
-                f"{len(titles)} disponibles, {needed} requis"
-            )
-        randomizer.shuffle(titles)
-        selected = titles[:needed]
-        split_frames[topic] = {
-            "train": selected[:train_per_class],
-            "validation": selected[
-                train_per_class:train_per_class + validation_per_class
-            ],
-            "test": selected[train_per_class + validation_per_class:],
-        }
-
     sizes = {
         "train": train_per_class,
         "validation": validation_per_class,
         "test": test_per_class,
     }
+    split_names = tuple(sizes)
+    split_frames = {
+        topic: {
+            split: build_split_titles(titles, split, sizes[split], randomizer)
+            for split in sizes
+        }
+        for topic, titles in base_candidates.items()
+    }
+
+    all_split_title_sets = {
+        split: {
+            title
+            for topic in base_candidates
+            for title in split_frames[topic][split]
+        }
+        for split in sizes
+    }
+    for left_index, left_split in enumerate(split_names):
+        for right_split in split_names[left_index + 1:]:
+            duplicates = all_split_title_sets[left_split] & all_split_title_sets[right_split]
+            if duplicates:
+                raise ValueError(
+                    f"Des titres synthétiques sont partagés entre "
+                    f"{left_split} et {right_split}"
+                )
+
     for split, per_class in sizes.items():
         rows = [
             {"title": title, "topic": topic}
-            for topic in candidates
+            for topic in base_candidates
             for title in split_frames[topic][split]
         ]
         randomizer.shuffle(rows)
@@ -209,8 +262,17 @@ def generate(
         ),
         "seed": seed,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
-        "classes": list(candidates),
+        "classes": list(base_candidates),
         "rows_per_class": sizes,
+        "rows_per_split": {
+            split: per_class * len(base_candidates)
+            for split, per_class in sizes.items()
+        },
+        "title_generation": (
+            "Artificial titles composed from class templates. Train, validation, "
+            "and test use separate phrase templates; the resulting data is for "
+            "pipeline checks only."
+        ),
         "files": [f"{split}_0000.parquet" for split in split_names],
     }
     (output_dir / "dataset_manifest.json").write_text(
@@ -222,12 +284,30 @@ def generate(
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Génère un petit jeu synthétique pour tester le pipeline."
+        description=(
+            "Génère un jeu synthétique (5 000 train, 1 000 validation, "
+            "1 000 test par défaut) pour tester le pipeline."
+        )
     )
     parser.add_argument("--output-dir", type=Path, default=OUTPUT_DIR)
-    parser.add_argument("--train-per-class", type=int, default=120)
-    parser.add_argument("--validation-per-class", type=int, default=30)
-    parser.add_argument("--test-per-class", type=int, default=30)
+    parser.add_argument(
+        "--train-per-class",
+        type=int,
+        default=1250,
+        help="Titres par classe pour le train (1 250 par défaut, soit 5 000 au total).",
+    )
+    parser.add_argument(
+        "--validation-per-class",
+        type=int,
+        default=250,
+        help="Titres par classe pour la validation (250 par défaut, soit 1 000 au total).",
+    )
+    parser.add_argument(
+        "--test-per-class",
+        type=int,
+        default=250,
+        help="Titres par classe pour le test (250 par défaut, soit 1 000 au total).",
+    )
     parser.add_argument("--seed", type=int, default=SEED)
     args = parser.parse_args()
     manifest = generate(
